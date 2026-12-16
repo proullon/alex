@@ -1,0 +1,20 @@
+[exercise]
+id = "34_wiki_fixtures_clone"
+name = "Clone WikiText-2 fixtures repo"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = """Prepare fixtures for Wikipedia-derived text processing:
+1. Create /workspace/fixtures
+2. Clone https://github.com/iliaschalkidis/ELMo-keras into /workspace/fixtures/elmo-keras (shallow clone is fine)
+3. Verify the following files exist:
+   - /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.train.tokens
+   - /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.valid.tokens
+   - /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.test.tokens
+4. Do not print file contents"""
+
+[validation]
+command = "bash -lc 'test -f /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.train.tokens && test -f /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.valid.tokens && test -f /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.test.tokens && echo OK'"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

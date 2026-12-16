@@ -1,0 +1,27 @@
+[exercise]
+id = "13_json_processing"
+name = "Process JSON data with Python"
+difficulty = 2
+timeout_secs = 500
+
+[setup]
+commands = [
+  "mkdir -p /workspace",
+  "cat > /workspace/employees.json << 'JSONEOF'\n[\n  {\"name\": \"Alice\", \"department\": \"Engineering\", \"salary\": 95000},\n  {\"name\": \"Bob\", \"department\": \"Marketing\", \"salary\": 72000},\n  {\"name\": \"Charlie\", \"department\": \"Engineering\", \"salary\": 110000},\n  {\"name\": \"Diana\", \"department\": \"Marketing\", \"salary\": 68000},\n  {\"name\": \"Eve\", \"department\": \"Engineering\", \"salary\": 102000},\n  {\"name\": \"Frank\", \"department\": \"Sales\", \"salary\": 78000},\n  {\"name\": \"Grace\", \"department\": \"Sales\", \"salary\": 82000}\n]\nJSONEOF"
+]
+
+[task]
+prompt = """The file /workspace/employees.json contains an array of employee records with name, department, and salary fields.
+
+Write a Python script at /workspace/report.py that reads this JSON file and prints a department summary report with the following exact format for each department (in alphabetical order):
+
+Department: <name>
+  Count: <number>
+  Average Salary: <integer>
+
+Average salary should be rounded to the nearest integer (use round()). Run the script to verify the output."""
+
+[validation]
+command = "python3 /workspace/report.py"
+expect_exit_code = 0
+expect_stdout_contains_all = ["Department: Engineering", "Count: 3", "Average Salary: 102333", "Department: Marketing", "Count: 2", "Average Salary: 70000", "Department: Sales", "Count: 2", "Average Salary: 80000"]

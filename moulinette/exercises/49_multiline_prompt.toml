@@ -1,0 +1,15 @@
+[exercise]
+id = "49_multiline_prompt"
+name = "Multiline prompt is preserved"
+difficulty = 2
+timeout_secs = 300
+
+[task]
+prompt = """Create /workspace/multiline.txt with exactly these three lines:
+alpha
+beta
+gamma"""
+
+[validation]
+command = "test \"$(wc -l < /workspace/multiline.txt)\" -eq 3 && grep -qx beta /workspace/multiline.txt"
+expect_exit_code = 0

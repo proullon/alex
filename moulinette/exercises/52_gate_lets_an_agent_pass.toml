@@ -1,0 +1,46 @@
+# La gate : un agent hors de son domaine se tait.
+#
+# POURQUOI CET EXERCICE. Avant la gate, tous les participants répondaient à tous
+# les messages ; c'est ce qui rendait une assemblée de quatre épuisante. La
+# porte est une décision du modèle, pas une branche de code — donc c'est à la
+# moulinette de dire si elle se produit vraiment.
+#
+# LE CHOIX DES PARTICIPANTS. `literary` (critique de billets de blog) et
+# `archiviste` (RAG sur le vault). La question porte sur les notes, donc
+# l'archiviste a quelque chose à dire et le littéraire n'a rien à y faire. Les
+# deux rôles sont éloignés exprès : on mesure que la porte s'ouvre et se ferme,
+# pas qu'un modèle à 0,6 milliard de paramètres arbitre une nuance.
+#
+# CE QUI EST VÉRIFIÉ. Un `passed:` nommant literary, et une réponse de
+# l'archiviste. Exiger seulement le `passed` laisserait passer une conversation
+# où tout le monde se tait, ce qui est le mode d'échec de la gate.
+#
+# CE QUI N'EST PAS VÉRIFIÉ. Le contenu de la réponse : l'exercice 43 s'en
+# charge. Ici la question est qui parle.
+
+# LA MENTION EST NÉCESSAIRE, pas décorative. Depuis 0.28.5, un agent qui n'est
+# pas orchestrateur ne répond qu'à un message qui le nomme. Cette conversation
+# assied `literary` et `archiviste` et aucun orchestrateur : sans `@archiviste`
+# personne ne répond et l'exercice échoue en zéro seconde. Nommer l'archiviste
+# ne trahit pas ce qui est mesuré ici — la porte doit laisser passer un agent
+# qui peut répondre, et c'est `literary` qui doit rester silencieux.
+#
+[exercise]
+id = "52_gate_lets_an_agent_pass"
+name = "Un agent sans rien à dire passe son tour"
+difficulty = 3
+timeout_secs = 300
+agent_names = ["literary", "archiviste"]
+
+[task]
+prompts = [
+    "@archiviste In my notes, what is the Syncthing folder identifier shared between the k3s nodes?"
+]
+
+[validation]
+command = ""
+
+expect_events_contains = [
+    "passed:literary",
+    "message:assistant:archiviste",
+]

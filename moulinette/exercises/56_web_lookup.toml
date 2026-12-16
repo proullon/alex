@@ -1,0 +1,48 @@
+# L'éclaireur trouve un fait sur le web et dit où il l'a lu.
+#
+# Premier exercice qui fait parler l'agent de recherche web (v81). Le fait est
+# choisi stable et sans ambiguïté : le numéro de la RFC qui définit les plages
+# IPv4 privées. Un modèle de 4b le sait sans doute par cœur, et c'est
+# précisément pour ça que la réponse seule ne suffit pas : les deux assertions
+# sur les événements exigent qu'une recherche ET une lecture de page aient eu
+# lieu. Répondre de mémoire avec une URL plausible est l'échec que la persona
+# interdit, et c'est l'échec que cet exercice attrape.
+#
+# L'URL dans la réponse est exigée parce que c'est le contrat de l'agent :
+# « I always give the URL of the page I answer from ».
+#
+# Pas de conteneur : l'éclaireur n'a que web_search, web_fetch et quote, donc
+# la validation porte sur la réponse et les événements, pas sur un fichier.
+#
+# À relever dans le journal après le passage : les lignes `web_search` et
+# `web_fetch` d'alexd portent `result_len` et, pour la recherche,
+# `unresponsive` — c'est la mesure qui a révélé le gonflement du coffre, et la
+# ligne qui dit si les moteurs répondent encore.
+
+# LA MENTION EST NÉCESSAIRE, pas décorative. Depuis 0.28.5, un agent qui n'est
+# pas orchestrateur ne répond qu'à un message qui le nomme : un worker assis une
+# fois répondait sinon à tout ce qui passait, et rustacean et alex se sont
+# renvoyé la même liste pendant six rounds. Sans `@eclaireur`, cette
+# conversation — qui ne contient ni alex ni lawrence — n'a personne pour
+# répondre, et l'exercice échoue en zéro seconde.
+#
+[exercise]
+id = "56_web_lookup"
+name = "L'éclaireur trouve un fait sur le web et cite sa page"
+difficulty = 2
+timeout_secs = 300
+agent_names = ["eclaireur"]
+
+[task]
+prompts = [
+    "@eclaireur Which RFC defines the private IPv4 address ranges 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16? Give me the URL of the page you read it on."
+]
+
+[validation]
+command = ""
+
+expect_reply_contains_all = ["1918", "http"]
+
+# Une recherche et une lecture, pas l'une sans l'autre. Les libellés viennent
+# des événements tool_call d'alexd (0.26.84).
+expect_events_contains = ["tool_call:web_search", "tool_call:web_fetch"]

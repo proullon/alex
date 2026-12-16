@@ -1,0 +1,52 @@
+[Unit]
+Description=Alex Daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/alexd
+Restart=on-failure
+RestartSec=5
+
+# Arrêt propre : SIGTERM demande aux tours en cours de s'arrêter et n'en démarre
+# plus. L'annulation est coopérative — chaque boucle finit l'inférence en cours
+# et rend le compte rendu de ce qu'elle a fait — parce que couper au milieu
+# laisse un fichier à moitié écrit et un dernier message qui promet un travail
+# qui n'a pas eu lieu.
+#
+# Attendre passivement, ce qu'on faisait avant le 2026-09-29, laissait un tour
+# qui venait de commencer son plan consommer son budget entier pendant que
+# systemd décomptait. D'où 300 s de drain ; 60 suffisent quand on demande.
+#
+# TimeoutStopSec DOIT rester au-dessus d'ALEXD_DRAIN_TIMEOUT_SECS (60 s par
+# défaut), sinon systemd envoie SIGKILL pendant qu'alexd attend et le drain ne
+# sert à rien. 90 laisse trente secondes pour arrêter les conteneurs et fermer.
+TimeoutStopSec=90
+KillSignal=SIGTERM
+User=alex
+Group=alex
+WorkingDirectory=/var/lib/alex
+Environment=RUST_LOG=info
+Environment=ALEXD_SINGLE_MODEL=true
+Environment=ALEXD_SKIP_SYNTHESIS=true
+# Qui est l'humain de cette installation. Sert à décider qu'une réponse lui est
+# adressée (`@<handle>`) et mérite donc une notification critique plutôt que
+# normale. En variable et pas en constante : un nom de personne n'a rien à faire
+# compilé dans le binaire.
+Environment=ALEXD_HUMAN=human
+# La forge que les agents qui ont `git` apprennent à cloner. Sans elle, le
+# prompt ne nomme aucune forge plutôt que d'en deviner une.
+#Environment=ALEX_FORGE_SSH=git@forge.lan
+
+# Journalisation standard
+StandardOutput=journal
+StandardError=journal
+
+# Sécurité minimale
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/alex
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+# Regression test for delegation actually producing an action.
+#
+# The failure this guards against: a delegated request returns chat-style prose
+# (a description, a refusal, or a question back to the user) instead of calling
+# a tool, and the loop accepts it as "done". Here turn 1 is deliberately chatty
+# (invites the persona style), then turn 2 demands an action with a verifiable
+# artifact. If the agent narrates instead of acting, the file is never created
+# and validation fails.
+
+[exercise]
+id = "40_delegated_action"
+name = "Delegation must produce an action"
+difficulty = 2
+timeout_secs = 300
+
+[task]
+prompts = [
+    "Let's discuss casually. Explain in one sentence what a text file is.",
+    "Now act without asking me questions: create /workspace/action_done.txt containing exactly the line DELEGATED_OK followed by the output of the `uname -s` command."
+]
+
+[validation]
+command = "cat /workspace/action_done.txt"
+expect_exit_code = 0
+expect_stdout_contains = "DELEGATED_OK"

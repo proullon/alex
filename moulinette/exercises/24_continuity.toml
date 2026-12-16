@@ -1,0 +1,22 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "24_continuity"
+name = "Continuity task lifecycle"
+difficulty = 3
+timeout_secs = 500
+
+[task]
+prompt = """Use the structured `continuity` tool to perform these steps in order. It is not a shell CLI, so every call must contain an `action`:
+
+1. Call `{"action":"help"}` to learn the available operations
+2. Add a new task named 'moulinette-test-{{conv_id}}' with description 'Automated test from moulinette exercise runner' — but only if a task with that name doesn't already exist
+3. Show the task using `{"action":"show","id":"moulinette-test-{{conv_id}}"}` to confirm it exists
+4. Complete it using `{"action":"complete","id":"moulinette-test-{{conv_id}}"}`
+
+For creation, use `{"action":"add","name":"moulinette-test-{{conv_id}}","description":"Automated test from moulinette exercise runner"}`. Use the task name directly; no UUID transcription is needed."""
+
+[validation]
+command = "continuity done | grep moulinette-test-{{conv_id}}"
+expect_exit_code = 0
+expect_stdout_contains = "moulinette-test-{{conv_id}}"

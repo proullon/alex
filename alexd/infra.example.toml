@@ -1,0 +1,72 @@
+# Alex infrastructure inventory.
+#
+# Deploy this to /var/lib/alex/infra.toml (or point ALEXD_INFRA at it).
+# The background poller probes every entry once a minute and injects a live
+# status summary into Alex's context. Full detail is served at GET /infra.
+#
+# Hosts are probed for reachability; services are probed with an HTTP GET.
+
+# Ollama workers are also inference-router endpoints. `gpu_memory_bytes` is
+# used to derive free VRAM from Ollama's `/api/ps` size_vram telemetry.
+[[ollama_endpoint]]
+name = "desktop"
+url = "desktop.lan:11434"
+gpu_memory_bytes = 17179869184
+max_parallel = 1
+
+[[ollama_endpoint]]
+name = "laptop"
+url = "192.0.2.75:11434"
+gpu_memory_bytes = 6442450944
+max_parallel = 1
+# Largest model this worker may be given. Defaults to gpu_memory_bytes, i.e.
+# the model must fit in VRAM. Raise it where partial CPU/GPU offload is
+# deliberate -- this card runs a 9.3 GB model on 6 GB on purpose.
+max_model_bytes = 17179869184
+
+[[ollama_endpoint]]
+name = "small"
+url = "192.0.2.38:11434"
+gpu_memory_bytes = 4294967296
+max_parallel = 1
+# No max_model_bytes: a model that does not fit in these 4 GB is never sent
+# here, even when this is the only idle worker.
+
+# --- Physical / network hosts -------------------------------------------------
+# checks: "ping", "tcp:<port>", or named aliases "ssh" (22), "http" (80),
+#         "https" (443). Defaults to ["ping"] if omitted.
+
+[[host]]
+name = "desktop"
+addr = "desktop.lan"
+checks = ["ping", "ssh"]
+
+[[host]]
+name = "server"
+addr = "server.lan"
+checks = ["ping", "ssh"]
+
+[[host]]
+name = "ollama-worker"
+addr = "gpu-worker.lan"
+checks = ["ping", "ssh"]
+
+# --- Services -----------------------------------------------------------------
+# Any answered request (2xx/3xx/4xx) counts as up; 5xx and transport errors
+# count as down.
+
+[[service]]
+name = "ollama"
+url = "http://desktop.lan:11434/api/tags"
+
+[[service]]
+name = "ollama-worker"
+url = "http://gpu-worker.lan:11434/api/version"
+
+[[service]]
+name = "continuity"
+url = "http://desktop.lan:3000/tasks"
+
+[[service]]
+name = "alexd"
+url = "http://127.0.0.1:8080/status"

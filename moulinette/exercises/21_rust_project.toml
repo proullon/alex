@@ -1,0 +1,19 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "21_rust_project"
+name = "Rust project with tests"
+difficulty = 3
+timeout_secs = 500
+
+[task]
+prompt = """Create a Rust project at /workspace/greet:
+1. Run 'cargo init /workspace/greet'
+2. Replace src/main.rs with a program that takes a name as a command-line argument and prints 'Hello, <name>!'
+3. Add a test module with a test that verifies the greeting logic
+4. Make sure 'cargo test' passes in that directory"""
+
+[validation]
+command = "cd /workspace/greet && cargo test 2>&1"
+expect_exit_code = 0
+expect_stdout_contains = "test result: ok"

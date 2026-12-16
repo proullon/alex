@@ -1,0 +1,39 @@
+# EXAMPLE. Copy to config/sql.toml and declare your own databases.
+#
+# Databases the `sql_query` tool may read.
+#
+# Installed with `make install-sql-config`, re-read on every tool call.
+#
+# Named connections only: the model passes `connection = "app"` and never
+# a URL, so it cannot point the tool at a database nobody meant to expose.
+#
+# Read-only is NOT enforced here. Every connection is opened with
+# `default_transaction_read_only=on`, so PostgreSQL itself refuses a write
+# whatever the query says. The role below is a second lock on the same door,
+# and worth having: the flag protects the data, the role protects against the
+# flag being dropped by a later edit to this file.
+#
+# ⚠️ Each connection needs a credential for the `alex` account, and the daemon
+# does NOT use ~/.pgpass: it is created --no-create-home and the unit sets
+# ProtectHome=true, so libpq would look in a directory it cannot see. The
+# daemon passes PGPASSFILE=/var/lib/alex/pgpass explicitly. That file must be
+# 0600 and owned by alex, or libpq ignores it without saying so.
+#
+# The read-only role, created once per database:
+#
+#   CREATE ROLE alex_ro LOGIN PASSWORD '...';
+#   GRANT CONNECT ON DATABASE app TO alex_ro;
+#   GRANT USAGE ON SCHEMA public TO alex_ro;
+#   GRANT SELECT ON ALL TABLES IN SCHEMA public TO alex_ro;
+#   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO alex_ro;
+#
+# The last line is the one people forget: without it a table created next month
+# is invisible to the role, and the tool reports a column that does not exist
+# when the truth is that it cannot see the table.
+
+# One connection per database. The name is what the model passes; the
+# description is what it reads to choose one, so say what is in it.
+[[connections]]
+name = "app"
+url = "postgres://alex_ro@127.0.0.1:5432/app"
+description = "app: the application database -- users, orders, events."

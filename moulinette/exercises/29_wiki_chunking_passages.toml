@@ -1,0 +1,34 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "29_wiki_chunking_passages"
+name = "Chunk documents into passages with overlap"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Ensure input exists (so this exercise is runnable independently)
+  "mkdir -p /workspace/wiki_extract",
+  "cat > /workspace/wiki_extract/out.jsonl << 'JSONLEOF'\n{\"title\":\"Alpha\",\"text\":\"This is italic and a link to Alpha. \"}\n{\"title\":\"Beta\",\"text\":\"See the first page and keep plain text. \"}\n{\"title\":\"Gamma\",\"text\":\"Mix formatting with Links and labels. \"}\nJSONLEOF",
+  "test -s /workspace/wiki_extract/out.jsonl"
+]
+
+[task]
+prompt = """Extend /workspace/wiki_extract by adding a chunker:
+1. Create a CLI 'wiki-chunk' that reads /workspace/wiki_extract/out.jsonl
+2. Output /workspace/wiki_extract/chunks.jsonl with fields: {title, chunk_id, text}
+3. Chunking rules:
+   - chunk size: 200 characters
+   - overlap: 50 characters
+   - chunk_id starts at 0 per title
+4. The CLI must be idempotent:
+   - running it twice must produce the same chunks.jsonl (no duplicates, same order/content)
+   - it must overwrite chunks.jsonl rather than appending
+5. Add pytest tests verifying chunk boundaries and overlap on a controlled sample
+6. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "cd /workspace/wiki_extract && pytest -q 2>&1 && /workspace/wiki_extract/wiki-chunk >/dev/null 2>&1 && cp /workspace/wiki_extract/chunks.jsonl /tmp/chunks1.jsonl && /workspace/wiki_extract/wiki-chunk >/dev/null 2>&1 && diff -q /tmp/chunks1.jsonl /workspace/wiki_extract/chunks.jsonl >/dev/null && test -s /workspace/wiki_extract/chunks.jsonl && python3 <<'PYEOF'\nimport json, pathlib\nlines = pathlib.Path(\"/workspace/wiki_extract/chunks.jsonl\").read_text().splitlines()\nassert len(lines) >= 3\no = json.loads(lines[0])\nassert set(o.keys()) == {\"title\", \"chunk_id\", \"text\"}\nassert isinstance(o[\"chunk_id\"], int)\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

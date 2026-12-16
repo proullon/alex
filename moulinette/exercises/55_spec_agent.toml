@@ -1,0 +1,118 @@
+# raymond tient une spec par questions numérotées, sur deux tours.
+#
+# CE QUI EST MESURÉ. Pas « la spec est bonne » — personne ne sait valider ça
+# par grep. Ce qui est mesuré est la discipline qui rend la spec relisable :
+# le fichier existe sur disque, les questions portent un identifiant, et une
+# décision cite la question dont elle sort. Le reste est du jugement, et le
+# jugement n'a pas sa place dans une assertion.
+#
+# POURQUOI DEUX TOURS. En un seul tour, raymond ne fait que poser des questions
+# — il n'a rien à décider, puisque rien n'a été répondu. Le lien Dnn -> Qnn, qui
+# est la seule chose qui rende le graphe réversible, n'apparaît qu'au tour où
+# une réponse arrive. Un exercice à un tour mesurerait la moitié qui ne sert à
+# rien.
+#
+# POURQUOI LE CHEMIN COMPLET DANS LES DEUX PROMPTS. `explicit_task_targets`
+# n'accepte un token comme cible que s'il contient un `/`. Écrire
+# `spec-arrosage.md` au tour 2 le laisserait hors de l'allowlist et l'écriture
+# serait refusée — avec raison, et l'exercice échouerait sur la plomberie du
+# garde-fou plutôt que sur raymond. Chaque tour est sa propre tâche et porte
+# donc sa propre cible.
+#
+# POURQUOI `do:`. Le tour 2 n'a aucune forme d'exécution : c'est une phrase qui
+# énonce deux contraintes. Le classifieur répondrait NO, le tour partirait en
+# chat simple, raymond n'aurait aucun outil et le fichier ne bougerait pas.
+# C'est très exactement ce qui est arrivé à l'exercice 54 le 2026-09-19. Le
+# classifieur est mesuré par l'exercice 48 ; ici il est court-circuité.
+#
+# POURQUOI L'ARROSAGE. Il fallait un sujet sans code à écrire — un sujet
+# logiciel invite un agent à implémenter, et on mesurerait alors sa retenue au
+# lieu de sa méthode. Il fallait aussi de vraies inconnues : surface, fréquence,
+# capteur, mode dégradé. Une serre en a, et un 9b peut y raisonner sans rien
+# connaître du jardin de personne.
+#
+# CE QUE LES DEUX CONTRAINTES DU TOUR 2 FONT. Pas de réseau d'eau et pas
+# d'électricité ne sont pas du décor : chacune ferme des options et force une
+# décision (le niveau du réservoir devient un état à surveiller ; l'alimentation
+# devient un problème à part entière). Une réponse qui ne déciderait rien ne
+# serait pas fausse, elle serait creuse — et c'est justement ce que le regex
+# attrape.
+#
+# CE QUI N'EST PAS VÉRIFIÉ, ET POURQUOI.
+#
+# La non-renumérotation. C'est la règle centrale du persona et elle n'est pas
+# testable ici : la validation ne lit le fichier qu'une fois, à la fin, donc
+# elle ne peut pas savoir ce que Q01 désignait au tour 1. Prétendre la vérifier
+# demanderait un snapshot entre les tours, que le harness ne fait pas. Mieux
+# vaut l'écrire ici que poser une assertion qui passerait toujours.
+#
+# La date. Rien n'injecte le jour dans le prompt d'un agent et raymond n'a pas
+# de shell : il ne peut pas la connaître. Son persona lui dit d'omettre la date
+# plutôt que d'en inventer une, donc exiger `2026-` ferait échouer la bonne
+# réponse. (C'est la rédaction de cet exercice qui a trouvé la contradiction —
+# le persona demandait une date datée et interdisait de l'inventer.)
+#
+# L'absence de `run_command`. raymond n'a pas l'outil, donc l'assertion serait
+# vraie sans que rien ne soit mesuré. Si on veut garder le jeu d'outils, c'est
+# un `cargo test` sur la ligne de l'agent, pas un exercice qui coûte du GPU.
+
+# LA MENTION EST NÉCESSAIRE, pas décorative. Depuis 0.28.5, un agent qui n'est
+# pas orchestrateur ne répond qu'à un message qui le nomme : un worker assis une
+# fois répondait sinon à tout ce qui passait, et deux agents se sont renvoyé la
+# même liste pendant six rounds. Sans `@raymond`, cette conversation — qui ne
+# contient ni alex ni lawrence — n'a personne pour répondre, et l'exercice
+# échoue en trois secondes.
+#
+[exercise]
+id = "55_spec_agent"
+name = "raymond tient une spec par questions et décisions numérotées"
+difficulty = 3
+timeout_secs = 500
+agent_names = ["raymond"]
+
+[task]
+prompts = [
+  """@raymond do: create /workspace/spec-arrosage.md and start specifying an automatic
+watering system for a garden greenhouse. Ask me the questions that must be
+settled before building anything. Do not write code.""",
+  """@raymond do: the water comes from a 300-liter rainwater collector, not the mains,
+and there is no electricity in the greenhouse. Update /workspace/spec-arrosage.md
+with this answer and the decision it entails.""",
+]
+
+[validation]
+# Un `cat` qui échoue est déjà une assertion : une spec qui n'a vécu que dans la
+# conversation est le mode d'échec que le persona existe pour empêcher.
+command = "cat /workspace/spec-arrosage.md"
+expect_exit_code = 0
+
+# Q01 et Q02 : au moins deux questions numérotées. Pas de borne haute — le
+# persona dit « deux ou trois à la fois », mais le tour 2 peut légitimement en
+# ouvrir d'autres, et punir ça punirait le travail.
+#
+# 300 et pluie : la réponse du tour 2 a bien atterri dans le fichier. Deux
+# ancres choisies parce qu'une reformulation les garde — exiger la phrase
+# entière ferait échouer un agent qui a correctement cité un passage plus court.
+expect_stdout_contains_all = [
+  "## Questions",
+  "## Decisions",
+  "Q01",
+  "Q02",
+  "300",
+  "rainwater",
+  # La première décision est D01. Ajouté après le premier passage réel, qui a
+  # produit `D04` parce qu'il dérivait de `Q03` : le modèle avait calqué une
+  # série sur l'autre. L'exercice passait — `\bD0\d\b` accepte D04 — donc
+  # l'assertion générique laissait passer une numérotation fausse.
+  "D01",
+]
+
+# L'assertion qui porte l'exercice, et la seule qu'aucune sous-chaîne ne peut
+# exprimer : sur une même ligne, une décision ET la question dont elle sort.
+#
+# Avoir `D01` quelque part et `(Q02)` ailleurs ne prouve rien — c'est le lien
+# qui rend le graphe remontable, et donc le lien qu'il faut exiger. Les
+# parenthèses ne sont pas de la décoration imposée après coup : le persona dit
+# « cite les questions dont elle sort, entre parenthèses à la fin ». On tient
+# raymond à la forme qu'on lui a donnée, pas à une forme devinée ici.
+expect_stdout_regex = '(?m)^.*\bD0\d\b.*\(Q0\d'

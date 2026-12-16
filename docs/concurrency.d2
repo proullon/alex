@@ -1,0 +1,104 @@
+# Qu'est-ce qui tourne en même temps, et qu'est-ce qui attend quoi.
+#
+# Vue complémentaire de architecture.d2, qui suit un message ; celle-ci suit
+# les points d'admission. Rendue par `make diagram`.
+#
+# Le thème vient de tessera, comme l'autre : une couleur changée dans alex.yaml
+# atteint les deux diagrammes.
+...@palette/tessera
+
+vars: {
+  surface: "#0b0f19"
+  ground: "#19212e"
+}
+
+classes: {
+  group: {
+    style: {
+      stroke-width: 3
+      shadow: false
+      fill: ${ground}
+      font-size: 30
+    }
+  }
+  box: {
+    style: {
+      stroke-width: 2
+      shadow: false
+      fill: ${surface}
+      font-size: 22
+    }
+  }
+  gate: {
+    style: {
+      stroke-width: 3
+      shadow: false
+      fill: "#c77434"
+      font-color: "#0b0f19"
+      font-size: 22
+    }
+  }
+  bottleneck: {
+    style: {
+      stroke-width: 3
+      shadow: false
+      fill: "#d15c56"
+      font-color: "#0b0f19"
+      font-size: 22
+    }
+  }
+}
+
+direction: down
+
+http: 1 · HTTP — aucune limite {
+  class: group
+  runtime: tokio multi-thread\nune tâche par requête { class: box }
+  note: rien ici ne sérialise :\ncent conversations, cent tâches { class: box }
+}
+
+turns: 2 · Le registre des tours — un runner par conversation {
+  class: group
+  registry: HashMap<conv_id, Notify>\nsous un Mutex **sync**, tenu\nle temps d'une insertion { class: gate }
+  why: un Mutex async inviterait à le garder\npendant l'inférence — et toute la\nconcurrence mourrait là { class: box }
+  join: un second message ne démarre pas\nun second runner : il rejoint\nla passe suivante { class: box }
+  runner: Runner détaché (tokio::spawn)\nse retire du registre AVANT\nde réveiller les attendants { class: box }
+}
+
+round: 3 · Le round — les agents en parallèle {
+  class: group
+  a1: agent { class: box }
+  a2: agent { class: box }
+  a3: agent { class: box }
+}
+
+pool: 4 · La pool d'inférence — la vraie file {
+  class: group
+  sem: un Semaphore par worker\n`max_parallel` permis { class: gate }
+  q: file d'attente + bans de combinaison\nle seul endroit où un tour attend vraiment { class: box }
+  w1: PC1 · 16 Go { class: box }
+  w2: PC2 · 8 Go { class: box }
+}
+
+db: SQLite — WAL, 5 connexions {
+  class: group
+  writer: un seul écrivain\nbusy_timeout 5 s, puis 500 { class: bottleneck }
+  reader: les lecteurs ne bloquent plus l'écrivain\n(c'est ce que WAL achète) { class: box }
+}
+
+drain: SIGTERM {
+  class: group
+  d: draining : refuser tout nouveau tour,\nlaisser finir ceux en vol { class: box }
+}
+
+http.runtime -> turns.registry: chaque message passe par là {style.stroke: "#f9b64f"; style.stroke-width: 3; style.font-size: 22}
+turns.registry -> turns.join: conversation déjà occupée {style.font-size: 22}
+turns.registry -> turns.runner: conversation libre {style.stroke: "#60b474"; style.stroke-width: 3; style.font-size: 22}
+turns.runner -> round: un round, tous les agents ensemble {style.stroke: "#f9b64f"; style.stroke-width: 3; style.font-size: 22}
+round -> pool.sem: inférence {style.stroke: "#7cc2e4"; style.stroke-width: 3; style.font-size: 22}
+pool.sem -> pool.q: aucun permis libre {style.font-size: 22}
+pool.sem -> pool.w1: placé {style.font-size: 22}
+pool.sem -> pool.w2: placé {style.font-size: 22}
+turns.runner -> db.writer: chaque message, chaque curseur {style.stroke: "#d15c56"; style.stroke-width: 3; style.font-size: 22}
+round -> db.writer: les réponses {style.stroke: "#d15c56"; style.stroke-width: 3; style.font-size: 22}
+drain.d -> turns.registry: le seul endroit qui refuse {style.stroke-dash: 4; style.font-size: 22}

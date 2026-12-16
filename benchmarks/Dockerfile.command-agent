@@ -1,0 +1,10 @@
+# Build only Alex's execution service, without adding toolchains to trial images.
+FROM rust:1-alpine AS build
+RUN apk add --no-cache musl-dev
+WORKDIR /build
+COPY Cargo.toml ./Cargo.toml
+COPY src ./src
+RUN cargo build --release
+
+FROM scratch AS artifact
+COPY --from=build /build/target/release/command-agent /command-agent

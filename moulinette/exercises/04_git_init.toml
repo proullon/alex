@@ -1,0 +1,16 @@
+[exercise]
+id = "04_git_init"
+name = "Git workflow"
+difficulty = 3
+timeout_secs = 500
+
+[task]
+prompt = """In /workspace/myrepo:
+1. Initialize a new git repository
+2. Create a README.md with the title '# My Project' and a short description
+3. Add and commit it with the message 'Initial commit'"""
+
+[validation]
+command = "cd /workspace/myrepo && git log --oneline -1 && cat README.md"
+expect_exit_code = 0
+expect_stdout_contains_all = ["Initial commit", "# My Project"]

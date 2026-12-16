@@ -1,0 +1,31 @@
+# EXAMPLE. Copy to config/logs.toml and list your own units.
+#
+# Units the `logs` tool may read, and where its metrics would come from.
+#
+# Installed with `make install-logs-config`, re-read on every tool call: adding
+# a unit here takes effect without restarting the daemon.
+#
+# This is a whitelist. The journal on this host also holds `sudo`, `sshd` and
+# every user session, so a unit that is not named here cannot be read at all --
+# the tool refuses it and names this list instead.
+#
+# The `.service` suffix is optional, and both spellings of a name match.
+#
+# These are the units of the machine the daemon runs on, because `journalctl`
+# reads the local journal. A service on another machine is NOT readable from
+# this tool however it is spelled -- reaching it is `ssh_exec`'s job.
+units = [
+  "alexd",
+  "ollama",
+]
+
+# Prometheus, for `action=metric`. Left unset, `metric` says it is unconfigured
+# rather than failing.
+#
+# Before pointing this at an instance, check what else that port serves: with
+# `--web.enable-admin-api` on, `/api/v1/admin/tsdb/delete_series` deletes series
+# with no authentication, and an address the daemon can reach is an address an
+# agent can reach. Querying through Grafana's datasource proxy, which has
+# authentication, is the safer route.
+#
+# prometheus_url = "http://metrics.lan:9090"

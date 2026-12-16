@@ -1,0 +1,101 @@
+# Alex's palette, in the Tessera format.
+#
+#   tessera palette check alex.yaml
+#   tessera palette build alex.yaml --out docs/palette/
+#
+# Colours are OKLCH: two colours with the same `l` read as equally light, which
+# is what makes the contrast rules predictable. Consumers reference a role,
+# never a colour name, so the TUI, the web page and the Android app can share
+# one source without sharing one renderer.
+#
+# The metaphor is a workshop at night: one lit bench, instruments around it, and
+# a window. Alex runs on a desktop in a house, on one GPU, and talks back —
+# it is not a cloud console and should not look like one.
+name: alex
+
+palette:
+  space: oklch
+  default_scheme: bench      # the terminal is dark; that is the honest default
+  dark_scheme: bench
+
+  colors:
+    # --- the room -----------------------------------------------------------
+    pitch:  { l: 0.170, c: 0.022, h: 265 }   # #0b0f19  the unlit room
+    bench:  { l: 0.245, c: 0.028, h: 262 }   # #19212e  the work surface
+    slate:  { l: 0.330, c: 0.026, h: 262 }   # #2e3643  raised panels
+    came:   { l: 0.195, c: 0.020, h: 265 }   # #10151e  the outline, around every fill
+    chalk:  { l: 0.930, c: 0.012, h: 250 }   # #e2e9f0  what is written
+    graphite: { l: 0.680, c: 0.022, h: 255 } # #8f99a6  what is written faintly
+    parchment: { l: 0.965, c: 0.012, h: 90 } # #f6f3eb  the light scheme's ground
+
+    # --- the light ----------------------------------------------------------
+    # Alex's own colour. Warm, because the thing answers; a cold accent would
+    # make a conversation look like a status page.
+    lamp:   { l: 0.820, c: 0.140, h: 75 }    # #f9b64f
+    filament: { l: 0.640, c: 0.130, h: 55 }  # #c77434  the lamp, dimmed
+
+    # --- status -------------------------------------------------------------
+    # Deliberately stepped in lightness, about 0.08 apart, rather than chosen
+    # for four pleasing hues at one lightness. Under deuteranopia green and red
+    # collapse onto each other, and lightness is the only channel left; the
+    # steps are what keeps `ok` and `error` apart for a viewer who cannot tell
+    # their hues. They still never carry meaning alone -- every status is a
+    # glyph and a colour.
+    rust:   { l: 0.620, c: 0.150, h: 25 }    # error, the darkest
+    sage:   { l: 0.700, c: 0.125, h: 150 }   # ok
+    steel:  { l: 0.780, c: 0.085, h: 230 }   # info
+    amber:  { l: 0.860, c: 0.120, h: 85 }    # warn, the lightest
+    harbor: { l: 0.470, c: 0.100, h: 235 }   # link on a light ground (c capped to stay in sRGB)
+
+  # --- the agents -----------------------------------------------------------
+  # One hue per participant, so a round of four agents is four legible
+  # speakers rather than four identical "[assistant]" headers. A series and not
+  # colours: no agent outranks another, so they share one lightness and the eye
+  # separates them by hue, which is the only free dimension left once
+  # lightness is spent on contrast.
+  #
+  # Six, because the roster is six and a seventh agent should look borrowed
+  # rather than silently collide. Tessera warns that rose and mint, and iris
+  # and peony, merge for a dichromat; every voice sits on a name, so the name
+  # carries what the hue cannot.
+  #
+  # Two series, because one cannot serve both grounds. The night voices reach
+  # 7.2:1 on bench and 2:1 on parchment -- which is what the Android app showed
+  # in its light theme until 0.35.70. voices_day is the lightest run tried
+  # where every member still clears 4.5:1 on parchment: 4.56 to 5.02.
+  series:
+    voices:     { l: 0.760, c: 0.110, hues: [20, 90, 155, 215, 285, 340] }
+    voices_day: { l: 0.530, c: 0.090, hues: [20, 90, 155, 215, 285, 340] }
+
+  schemes:
+    # The terminal, and the site's default. Alex is used at night more than not.
+    bench:
+      series: voices
+      bg: bench
+      surface: pitch
+      text: chalk
+      text_muted: graphite
+      outline: came
+      accent: lamp
+      accent_alt: filament
+      ok: sage
+      warn: amber
+      error: rust
+      info: steel
+      link: steel
+
+    # The room with the shutters open: same roles, same names, lighter ground.
+    noon:
+      series: voices_day
+      bg: parchment
+      surface: chalk
+      text: pitch
+      text_muted: slate
+      outline: came
+      accent: filament
+      accent_alt: lamp
+      ok: sage
+      warn: amber
+      error: rust
+      info: steel
+      link: harbor

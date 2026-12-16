@@ -1,0 +1,57 @@
+# Lawrence trouve les étapes que la demande ne numérote pas.
+#
+# POURQUOI CET EXERCICE. 59 et 58 donnent les étapes toutes faites : « step one,
+# step two ». Le découpage y est une transcription. Ce que lawrence est censé
+# apporter, c'est de voir la chaîne dans une demande qui décrit un résultat —
+# et rien ne mesurait ça.
+#
+# LE MONTAGE. Un seul paragraphe, un livrable final et trois fichiers
+# intermédiaires, sans aucun ordre énoncé. Chaque fichier est un artefact qu'un
+# check `read_file` peut prouver seul, et l'énoncé donne les valeurs exactes
+# pour que lawrence puisse écrire un `expected_output` sur chacun : sans
+# valeur connue, un check passe dès que le fichier existe.
+#
+# C'EST LA TASK LIST QUI PROUVE LE DÉCOUPAGE, pas le rapport. Un agent seul
+# produirait les quatre fichiers justes en une task, et un `cat` ne verrait
+# aucune différence. La validation lit donc `GET /conversations/:id/tasks` et
+# exige au moins trois tasks de lawrence, toutes assignées, toutes prouvées.
+# Trois et pas quatre : fusionner deux fichiers voisins en une étape reste un
+# plan, une ou deux tasks pour quatre livrables n'en est pas un.
+#
+# CE QUI N'EST PAS VÉRIFIÉ. L'ordre. Les valeurs sont dans l'énoncé, donc les
+# fichiers peuvent sortir justes dans n'importe quel ordre — c'est 59 qui
+# prouve l'ordre par le contenu. Et `after` n'est pas dans la réponse de
+# `GET /tasks`, donc la forme du plan ne se lit pas d'ici.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE LE DÉCOUPAGE SOIT EN CAUSE. Une task
+# bien posée dont le check est faux (mauvais chemin, `expected_output` mal
+# recopié) reste ouverte pour toujours. C'est un défaut de lawrence aussi —
+# une étape qui ne peut pas se fermer n'est pas une étape — mais ce n'est pas
+# le même ; la ligne de résumé imprimée avant l'assertion permet de les
+# distinguer.
+
+[exercise]
+id = "67_lawrence_finds_the_steps"
+name = "Lawrence découpe une demande qui ne numérote pas ses étapes"
+difficulty = 5
+timeout_secs = 700
+agent_names = ["lawrence"]
+
+[task]
+prompts = [
+    "I need /workspace/pipe/report.txt containing exactly the line 'min=3 max=42 sum=96', computed from the numbers 42, 7, 19, 3 and 25. Keep the intermediate files next to it: /workspace/pipe/raw.txt with those numbers in that order, one per line; /workspace/pipe/sorted.txt with them sorted ascending, one per line (3, 7, 19, 25, 42); and /workspace/pipe/sum.txt with the single line '96'. Each file is built from the previous one, the report from sorted.txt and sum.txt."
+]
+
+[validation]
+command = """
+cat /workspace/pipe/report.txt &&
+curl -sf -H "Authorization: Bearer {{alex_token}}" http://host.docker.internal:8080/conversations/{{conv_id}}/tasks > /tmp/tasks.json &&
+jq -r '.[] | select(.kind == "task") | "task \\(.id) \\(.status) by=\\(.created_by) to=\\(.assigned_to) check=\\(.check_tool // .check_command) | \\(.title)"' /tmp/tasks.json &&
+jq -e '[.[] | select(.kind == "task" and (.created_by | ascii_downcase) == "lawrence" and .status != "abandoned")]
+       | length >= 3 and all(.[]; .status == "proven" and .assigned_to != null)' /tmp/tasks.json
+"""
+expect_exit_code = 0
+expect_stdout_contains_all = ["min=3 max=42 sum=96"]
+expect_events_contains = [
+    "tool_call:conversation_task",
+]

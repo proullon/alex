@@ -1,0 +1,50 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "32_wiki_eval_retrieval"
+name = "Evaluate retrieval quality on a tiny QA set"
+difficulty = 5
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Ensure input exists (so this exercise is runnable independently)
+  "mkdir -p /workspace/wiki_extract",
+  "cat > /workspace/wiki_extract/chunks.jsonl << 'JSONLEOF'\n{\"title\":\"Nantes\",\"chunk_id\":0,\"text\":\"Nantes is a city in France. Nantes has a river and a castle.\"}\n{\"title\":\"Sway\",\"chunk_id\":0,\"text\":\"Sway is a window manager for Wayland. Many people use Sway as a tiling window manager.\"}\n{\"title\":\"Other\",\"chunk_id\":0,\"text\":\"This passage is unrelated to the query.\"}\nJSONLEOF",
+  "test -s /workspace/wiki_extract/chunks.jsonl",
+  # Ensure project directory exists (exercise should extend it)
+  "mkdir -p /workspace/wiki_bm25"
+]
+
+[task]
+prompt = """Extend /workspace/wiki_bm25 with an evaluation script:
+
+1. Ensure /workspace/wiki_bm25 contains a working 'wiki-search \"<query>\"' CLI
+   that prints top 3 results as JSON lines: {title, chunk_id, score}
+   (If missing, implement it using a simple BM25 over /workspace/wiki_extract/chunks.jsonl.)
+
+2. Create /workspace/wiki_bm25/qa.jsonl with exactly 3 items:
+   {question, expected_title}
+   Use questions that match the setup corpus so that:
+   - at least 2 of 3 are hits@3
+   - and at least 1 is a hit@1
+   (Example expected titles: Nantes, Sway)
+
+3. Provide a CLI 'wiki-eval' that:
+   - reads qa.jsonl
+   - runs wiki-search for each question
+   - writes /workspace/wiki_bm25/eval.json with:
+       { total, hits_at_1, hits_at_3 }
+
+4. Idempotence/determinism:
+   - running wiki-eval twice must produce the exact same eval.json
+   - qa.jsonl must be deterministic (no random generation)
+
+5. Add pytest tests verifying metrics are computed correctly and deterministic.
+
+6. Make sure 'pytest -q' passes."""
+
+[validation]
+command = "cd /workspace/wiki_bm25 && pytest -q 2>&1 && /workspace/wiki_bm25/wiki-eval >/dev/null 2>&1 && cp /workspace/wiki_bm25/eval.json /tmp/eval1.json && /workspace/wiki_bm25/wiki-eval >/dev/null 2>&1 && diff -q /tmp/eval1.json /workspace/wiki_bm25/eval.json >/dev/null && python3 <<'PYEOF'\nimport json\ne = json.load(open(\"/workspace/wiki_bm25/eval.json\"))\nassert e[\"total\"] == 3\nassert 0 <= e[\"hits_at_1\"] <= 3\nassert 0 <= e[\"hits_at_3\"] <= 3\nassert e[\"hits_at_1\"] <= e[\"hits_at_3\"]\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

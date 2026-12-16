@@ -1,0 +1,13 @@
+[exercise]
+id = "03_python_script"
+name = "Create and run a Python script"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = "Write a Python script at /workspace/fib.py that prints the first 10 Fibonacci numbers, one per line, starting with 0 and 1."
+
+[validation]
+command = "python3 /workspace/fib.py"
+expect_exit_code = 0
+expect_stdout_contains_all = ["0", "1", "1", "2", "3", "5", "8", "13", "21", "34"]

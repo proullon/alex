@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tessera logo alex — generated, do not edit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <group android:translateX="18" android:translateY="18" android:scaleX="1.1250" android:scaleY="1.1250">
+    <path android:fillColor="#0b0f19" android:pathData="M18.5 8.6L45.5 8.6L32 32Z"/>
+    <path android:fillColor="#19212e" android:pathData="M45.5 8.6L59 32L45.5 55.4L32 32Z"/>
+    <path android:fillColor="#0b0f19" android:pathData="M45.5 55.4L18.5 55.4L32 32Z"/>
+    <path android:fillColor="#7cc2e4" android:pathData="M18.5 55.4L5 32L18.5 8.6L32 32Z"/>
+    <path android:strokeColor="#10151e" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M18.5 8.6C25.3 20.3 38.8 43.7 45.5 55.4"/>
+    <path android:strokeColor="#10151e" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M45.5 8.6C38.8 20.3 25.3 43.7 18.5 55.4"/>
+    <path android:fillColor="#f9b64f" android:pathData="M49.9 23.3L46.9 28.5L40.9 28.5L37.9 23.3L40.9 18.1L46.9 18.1Z"/>
+    <path android:strokeColor="#10151e" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M49.9 23.3L46.9 28.5L40.9 28.5L37.9 23.3L40.9 18.1L46.9 18.1Z"/>
+    <path android:strokeColor="#0b0f19" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M59 32L45.5 55.4L18.5 55.4L5 32L18.5 8.6L45.5 8.6Z"/>
+  </group>
+</vector>

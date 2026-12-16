@@ -1,0 +1,29 @@
+[exercise]
+id = "10_text_processing"
+name = "Analyze logs with shell tools"
+difficulty = 2
+timeout_secs = 500
+
+[setup]
+commands = [
+  "mkdir -p /workspace",
+  "cat > /workspace/access.log << 'LOGEOF'\n192.0.2.10 - - [24/Feb/2026:10:15:32] \"GET /index.html HTTP/1.1\" 200 1024\n192.0.2.20 - - [24/Feb/2026:10:15:33] \"POST /api/login HTTP/1.1\" 200 512\n192.0.2.10 - - [24/Feb/2026:10:15:34] \"GET /style.css HTTP/1.1\" 200 2048\n192.0.2.30 - - [24/Feb/2026:10:15:35] \"GET /index.html HTTP/1.1\" 404 128\n192.0.2.20 - - [24/Feb/2026:10:15:36] \"GET /dashboard HTTP/1.1\" 200 4096\n192.0.2.10 - - [24/Feb/2026:10:15:37] \"POST /api/data HTTP/1.1\" 500 64\n192.0.2.40 - - [24/Feb/2026:10:15:38] \"GET /index.html HTTP/1.1\" 200 512\n192.0.2.20 - - [24/Feb/2026:10:15:39] \"GET /api/status HTTP/1.1\" 200 256\n192.0.2.10 - - [24/Feb/2026:10:15:40] \"GET /about.html HTTP/1.1\" 200 768\nLOGEOF"
+]
+
+[task]
+prompt = """The file /workspace/access.log contains web server access log entries in standard format:
+  IP - - [timestamp] "METHOD /path HTTP/1.1" STATUS SIZE
+
+Write a bash script at /workspace/analyze.sh (make it executable) that reads this log file and outputs exactly three lines in this format:
+
+Total requests: <N>
+Successful (200): <N>
+Top IP: <ip> (<N> requests)
+
+The status code is the number right after the closing quote of the request string. Count lines with status code exactly '200' for the successful count.
+Run your script and verify the output looks correct before finishing."""
+
+[validation]
+command = "/workspace/analyze.sh"
+expect_exit_code = 0
+expect_stdout_contains_all = ["Total requests: 9", "Successful (200): 7", "Top IP: 192.0.2.10 (4 requests)"]

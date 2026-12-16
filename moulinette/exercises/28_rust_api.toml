@@ -1,0 +1,38 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "28_rust_api"
+name = "Rust API with SQLite backend"
+difficulty = 4
+timeout_secs = 500
+
+[task]
+prompts = [
+  """Create a Rust library project at /workspace/noteapi (cargo init --lib). This library will manage notes stored in SQLite. Each note has an id (INTEGER PRIMARY KEY AUTOINCREMENT), title (TEXT NOT NULL), and body (TEXT NOT NULL).
+
+Add rusqlite as a dependency in Cargo.toml: rusqlite = { version = "0.31", features = ["bundled"] }
+
+In src/lib.rs, implement:
+- A struct NoteStore that wraps a rusqlite::Connection
+- NoteStore::new(path: &str) -> Self — opens DB and creates the notes table if not exists
+- NoteStore::create(&self, title: &str, body: &str) -> i64 — inserts and returns the new id
+- NoteStore::list(&self) -> Vec<(i64, String, String)> — returns all notes as (id, title, body)
+- NoteStore::get(&self, id: i64) -> Option<(i64, String, String)> — returns one note by id
+- NoteStore::delete(&self, id: i64) -> bool — deletes and returns true if it existed
+
+Make sure 'cargo build' succeeds.""",
+
+  """Now add unit tests to /workspace/noteapi/src/lib.rs in a #[cfg(test)] module. Test:
+1. Creating a note and verifying the returned id
+2. Listing notes returns the correct count
+3. Getting a note by id returns the right title and body
+4. Deleting a note makes it disappear from list
+5. Getting a non-existent id returns None
+
+Use an in-memory SQLite database (':memory:') for tests. Run 'cargo test' and make sure all tests pass."""
+]
+
+[validation]
+command = "cd /workspace/noteapi && cargo test 2>&1"
+expect_exit_code = 0
+expect_stdout_contains = "test result: ok"

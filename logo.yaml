@@ -1,0 +1,60 @@
+# Alex : un atelier la nuit. Une fenêtre, une lampe, et les instruments autour.
+#
+# La marque ne dit plus « plusieurs cellules », ce que la ruche précédente
+# disait sans aller plus loin. Elle dit ce que la palette d'alex écrit
+# elle-même — « a workshop at night: one lit bench, instruments around it, and
+# a window » — et ce que son README appelle la configuration `Addressed` :
+# « a roster, one recipient — that agent answers and the others stay out, even
+# though they are in the room ».
+#
+# La fenêtre a d'abord manqué. Avec les seuls deux noirs et la lueur ambre, la
+# marque lisait comme un œil rouge dans le noir plutôt que comme un atelier.
+# `info`, le bleu pâle, donne la seconde source de lumière : une froide et une
+# chaude, et la nuit est gardée — `bench` est « the honest default » dit le
+# fichier d'alex, parce qu'un terminal est sombre.
+#
+# Deux essais ont été jetés en chemin, et savoir pourquoi vaut mieux qu'y
+# revenir : six secteurs autour d'un disque central donnent le symbole de
+# radioactivité, et les mêmes six sans le disque font converger six plombs en
+# un point, ce qui se lit comme un spinner de chargement. Deux plombs croisés
+# suffisent.
+#
+# Géométrie : hexagone à plat, r = 27, centre (32, 32).
+#   V0 (59, 32)  V1 (45.5, 55.4)  V2 (18.5, 55.4)
+#   V3 (5, 32)   V4 (18.5, 8.6)   V5 (45.5, 8.6)
+#
+# Les deux plombs vont de V4 à V1 et de V5 à V2. Ils découpent quatre pièces :
+# deux triangles (haut et bas) qui sont les instruments dans l'ombre, et deux
+# losanges — la fenêtre à gauche, la lampe à droite.
+#
+# La lampe est collée au plomb qui sépare le losange droit du triangle du haut,
+# et centrée sur le milieu de ce plomb, (38.75, 20.3). Son centre est donc sur
+# la perpendiculaire à ce plomb passant par ce milieu, à une distance de
+# r·√3/2 + 0.8 : la position n'a aucun degré de liberté, le rayon la détermine
+# entièrement.
+#
+# Ce qui borne le rayon n'est pas le plomb mais le cadre — en s'écartant de la
+# diagonale pour rester tangente, la cellule part vers l'arête extérieure. À
+# r = 6 il reste 1.0 de marge ; à 6.5 il n'en reste que 0.35, et une marge de
+# cet ordre se lit comme une collision plutôt que comme un calage.
+name: alex
+palette: alex.yaml
+title: "Alex : un atelier la nuit, une fenêtre et une lampe allumée"
+grid: 64
+lead: 1.6
+frame: 5
+glass: bg
+plate: bg
+glass_from: bench
+lead_from: outline
+favicon: { light: noon, dark: bench }
+motifs:
+  - path: { d: "M18.5 8.6L45.5 8.6L32 32Z", fill: surface }
+  - path: { d: "M45.5 8.6L59 32L45.5 55.4L32 32Z", fill: bg }
+  - path: { d: "M45.5 55.4L18.5 55.4L32 32Z", fill: surface }
+  - path: { d: "M18.5 55.4L5 32L18.5 8.6L32 32Z", fill: info }
+  - stem: { from: [18.5, 8.6], to: [45.5, 55.4] }
+  - stem: { from: [45.5, 8.6], to: [18.5, 55.4] }
+  - hex:  { at: [43.94, 23.3], r: 6, fill: accent }
+  - hex:  { at: [43.94, 23.3], r: 6 }
+  - hex:  { at: [32, 32], r: 27 }

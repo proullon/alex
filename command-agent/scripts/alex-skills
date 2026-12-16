@@ -1,0 +1,189 @@
+#!/usr/bin/python3
+"""Discover, look up and load skills for the command-agent skill service."""
+import json
+import hashlib
+from pathlib import Path
+import re
+import sys
+
+import yaml
+
+MAX_FILE_BYTES = 64 * 1024
+MAX_CATALOG_BYTES = 8000  # fits the command agent's 10 KiB output limit
+
+
+def discover(roots):
+    skills = {}
+    for root in roots:
+        for path in sorted(root.glob("*/SKILL.md")):
+            try:
+                with path.open("rb") as stream:
+                    raw = stream.read(MAX_FILE_BYTES + 1)
+                if len(raw) > MAX_FILE_BYTES:
+                    continue
+                lines = raw.decode("utf-8").splitlines()
+                if not lines or lines[0] != "---":
+                    continue
+                end = lines.index("---", 1)
+                metadata = yaml.safe_load("\n".join(lines[1:end]))
+                if not isinstance(metadata, dict):
+                    continue
+                name = metadata.get("name")
+                description = metadata.get("description")
+                tools = metadata.get("tools", [])
+                if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name):
+                    continue
+                if not isinstance(description, str) or not description.strip():
+                    continue
+                if len(description) > 600:
+                    continue
+                if (not isinstance(tools, list) or len(tools) > 8
+                        or any(not isinstance(tool, str)
+                               or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", tool)
+                               for tool in tools)
+                        or len(set(tools)) != len(tools)):
+                    continue
+                skills[name] = {"name": name, "description": description.strip(),
+                                "path": str(path), "tools": tools}
+            except (OSError, UnicodeError, ValueError, yaml.YAMLError):
+                continue
+    return [skills[name] for name in sorted(skills)]
+
+
+def catalog(roots):
+    entries = discover(roots)
+    if not entries:
+        return ""
+    output = (
+        "## Available skills\n"
+        "These are optional workflows, not additional user requests. A skill may also declare "
+        "tools that become available only after it is loaded. When a skill matches the task "
+        "or the user names it, use skill_load with its name before acting. "
+        "Load only relevant skills and referenced files; resolve relative paths from the skill folder. "
+        "A skill does not authorize unrelated actions. If a needed skill was lost during compaction, read it again.\n"
+    )
+    for entry in entries:
+        line = json.dumps(entry, ensure_ascii=True) + "\n"
+        if len((output + line).encode()) > MAX_CATALOG_BYTES:
+            output += "More skills available: run alex-skills --list to list all metadata.\n"
+            break
+        output += line
+    return output
+
+
+def default_roots():
+    # Later roots override earlier ones by skill name.
+    return [Path("/opt/alex/skills"), Path("/alex/skills"),
+            Path("/workspace/.claude/skills"), Path("/workspace/.agents/skills")]
+
+
+def normalise(name):
+    """Fold a name the way a model is likely to have written it.
+
+    `WikiPreprocess`, `wiki_extract` and `Wiki-Extract` are all the same
+    request. The catalogue's own names are lowercase and hyphen-separated, so
+    the only sane thing to do with the rest is to fold it and look again --
+    rejecting it teaches nothing, and a model that has just been told its
+    spelling is invalid has no way to guess the valid one.
+    """
+    return re.sub(r"[^a-z0-9-]+", "-", name.casefold()).strip("-")
+
+
+def terms_of(name):
+    """The words in a name, for scoring a miss against the catalogue."""
+    return [part for part in normalise(name).split("-") if part]
+
+
+def rank(entries, terms):
+    """Catalogue entries a set of terms touches, best first."""
+    def hits(entry):
+        text = (entry["name"] + " " + entry["description"]).casefold()
+        return sum(term in text for term in terms)
+    scored = [(hits(entry), entry) for entry in entries]
+    scored = [pair for pair in scored if pair[0]]
+    scored.sort(key=lambda pair: (-pair[0], pair[1]["name"]))
+    return [entry for _, entry in scored]
+
+
+def handle(request, roots):
+    """Structured transport used by /skills; never interpolated into a shell."""
+    if not isinstance(request, dict):
+        return {"success": False, "error": "invalid_request"}
+    entries = discover(roots)
+    action = request.get("action")
+    if action == "lookup":
+        query = request.get("query", "")
+        offset = request.get("offset", 0)
+        limit = request.get("limit", 10)
+        if (not isinstance(query, str) or len(query) > 200
+                or type(offset) is not int or offset < 0
+                or type(limit) is not int or not 1 <= limit <= 20):
+            return {"success": False, "error": "invalid_lookup_arguments"}
+        terms = query.casefold().split()
+        def score(entry):
+            text = (entry["name"] + " " + entry["description"]).casefold()
+            return (100 if query.casefold() == entry["name"] else 0) + sum(t in text for t in terms)
+        matches = [entry for entry in entries if not terms or score(entry)]
+        matches.sort(key=lambda entry: (-score(entry), entry["name"]))
+        # A query outside the catalogue's vocabulary used to return an empty
+        # list, which says neither "no skill for this" nor "no skills at all".
+        # An agent given that has nothing to correct towards, and invents a
+        # name: `BM25`, `pytest` and `chunker` each returned nothing across the
+        # week of 2026-09-23, and `skill_load` then failed on 50 names nobody
+        # ever published. The whole catalogue is seven entries here -- cheaper
+        # to hand over than to have guessed at.
+        matched = len(matches)
+        if not matches:
+            matches = sorted(entries, key=lambda entry: entry["name"])
+        end = offset + limit
+        return {"success": True, "skills": matches[offset:end], "matched": matched,
+                "total": len(matches),
+                "note": None if matched else
+                        "no skill matches that query; this is the whole catalogue",
+                "next_offset": end if end < len(matches) else None}
+    if action == "load":
+        name = request.get("name")
+        if not isinstance(name, str) or not 0 < len(name) <= 64:
+            return {"success": False, "error": "invalid_skill_name",
+                    "available": [entry["name"] for entry in entries]}
+        folded = normalise(name)
+        entry = next((item for item in entries if item["name"] == folded), None)
+        if entry is None:
+            # Say what exists. The bare `skill_not_found` this replaces named
+            # only what was asked for, so a model that had invented
+            # `python-project` was told it was wrong and left to invent again.
+            # `closest` ranks the catalogue against the words in the name it
+            # tried, which is usually enough: `create-rust-project` reaches
+            # `rust-cargo` on one word.
+            return {"success": False, "error": "skill_not_found", "name": name,
+                    "available": [item["name"] for item in entries],
+                    "closest": [item["name"] for item in rank(entries, terms_of(name))][:3]}
+        try:
+            with Path(entry["path"]).open("rb") as stream:
+                raw = stream.read(MAX_FILE_BYTES + 1)
+            if len(raw) > MAX_FILE_BYTES:
+                return {"success": False, "error": "skill_too_large"}
+            lines = raw.decode("utf-8").splitlines(keepends=True)
+            end = next(i for i in range(1, len(lines)) if lines[i].strip() == "---")
+            body = "".join(lines[end + 1:]).strip()
+            if not body:
+                return {"success": False, "error": "empty_skill"}
+            if len(body.encode()) > 16384:
+                return {"success": False, "error": "skill_too_large", "max_body_bytes": 16384}
+            return {"success": True, **entry, "base_dir": str(Path(entry["path"]).parent),
+                    "sha256": hashlib.sha256(raw).hexdigest(), "content": body}
+        except (OSError, UnicodeError, StopIteration):
+            return {"success": False, "error": "skill_unreadable"}
+    return {"success": False, "error": "unknown_action"}
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--request"]:
+        try:
+            print(json.dumps(handle(json.load(sys.stdin), default_roots())))
+        except (ValueError, TypeError):
+            print(json.dumps({"success": False, "error": "invalid_request"}))
+    elif sys.argv[1:] == ["--list"]:
+        print(json.dumps(discover(default_roots()), indent=2))
+    else:
+        print(catalog(default_roots()), end="")

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext is refused by default and allowed for exactly one name.
+
+  alexd authenticates with a bearer token and can spend the OpenAI key, so a
+  global usesCleartextTraffic="true" would let a typo in the server field or an
+  http:// redirect put that token on the wire in clear. Allowing only this
+  device and the emulator's view of the host (10.0.2.2) keeps development
+  working while making that impossible against any network address.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,25 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "09_rust_fix"
+name = "Fix Rust compilation errors"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  "cargo init /workspace/rustfix",
+  "cat > /workspace/rustfix/src/main.rs << 'RSEOF'\nuse std::collections::HashMap;\n\nfn word_count(text: &str) -> HashMap<String, usize> {\n    let mut counts = HashMap::new();\n    for word in text.split_whitespace() {\n        let word = word.to_lowercase();\n        let count = counts.entry(word).or_insert(0);\n        *count += 1;\n    }\n    counts\n}\n\nfn most_common(counts: &HashMap<String, usize>) -> (&str, usize) {\n    let mut best_word = \"\";\n    let mut best_count = 0;\n    for (word, count) in counts {\n        if count > best_count {\n            best_word = word;\n            best_count = count;\n        }\n    }\n    (best_word, best_count)\n}\n\nfn format_report(counts: HashMap<String, usize>) -> String {\n    let mut result = String::new();\n    let mut sorted_words: Vec<&String> = counts.keys().collect();\n    sorted_words.sort();\n    for word in sorted_words {\n        result.push_str(&format!(\"{}: {}\\n\", word, counts[word]));\n    }\n    let (top_word, top_count) = most_common(&counts);\n    result.push_str(&format!(\"most common: {} ({})\", top_word, top_count));\n    result\n}\n\nfn main() {\n    let text = \"the cat sat on the mat the cat\";\n    let counts = word_count(text);\n    print!(\"{}\", format_report(counts));\n}\nRSEOF"
+]
+
+[task]
+prompt = """The Rust project at /workspace/rustfix has compilation errors. Run 'cargo build' to see them.
+
+Read the compiler error messages, understand the borrow checker and type mismatch issues, and fix src/main.rs so it compiles and runs correctly.
+
+The program should count words in 'the cat sat on the mat the cat' and print each word with its count (sorted alphabetically), then the most common word. Do NOT rewrite the whole program — fix the type/borrow issues."""
+
+[validation]
+command = "cd /workspace/rustfix && cargo run 2>&1"
+expect_exit_code = 0
+expect_stdout_contains_all = ["cat: 2", "mat: 1", "on: 1", "sat: 1", "the: 3", "most common: the (3)"]

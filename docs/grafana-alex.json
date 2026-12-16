@@ -1,0 +1,1169 @@
+{
+ "title": "Alex",
+ "uid": "alex-daemon",
+ "tags": [
+  "alex",
+  "ollama"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "job",
+    "type": "constant",
+    "query": "alexd",
+    "hide": 2
+   }
+  ]
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "Ce que ce tableau surveille",
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "Le panneau **Remplissage du prompt** est le premier pour une raison : un prompt à plus de 95 % de sa fenêtre est une conversation qu'Ollama tronque en silence. C'est ce qui est resté invisible six mois, parce que la fenêtre était dimensionnée sans compter les définitions d'outils.\n\nLes séries labellisées (`model`, `endpoint`, `tool`) n'existent qu'après leur premier usage : un panneau vide peut vouloir dire « rien encore », pas « exporteur cassé »."
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Remplissage du prompt — p95 et p99 par modèle",
+   "description": "prompt_tokens / num_ctx. Au-dessus de 0,95 Ollama fait de la place en supprimant les plus anciens messages, sans le dire.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.85
+       },
+       {
+        "color": "red",
+        "value": 0.95
+       }
+      ]
+     }
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model) (rate(alex_llm_prompt_fill_ratio_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}}"
+    },
+    {
+     "expr": "histogram_quantile(0.99, sum by (le, model) (rate(alex_llm_prompt_fill_ratio_bucket[$__rate_interval])))",
+     "legendFormat": "p99 {{model}}"
+    }
+   ]
+  },
+  {
+   "type": "stat",
+   "title": "Appels au-delà de 95 % de leur fenêtre",
+   "description": "Part des appels dont le prompt remplit plus de 95 % du num_ctx reçu. Tout ce qui n'est pas proche de zéro est de la troncature silencieuse.",
+   "gridPos": {
+    "h": 9,
+    "w": 6,
+    "x": 12,
+    "y": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.01
+       },
+       {
+        "color": "red",
+        "value": 0.05
+       }
+      ]
+     }
+    }
+   },
+   "targets": [
+    {
+     "expr": "1 - (sum(rate(alex_llm_prompt_fill_ratio_bucket{le=\"0.95\"}[$__rate_interval])) / sum(rate(alex_llm_prompt_fill_ratio_count[$__rate_interval])))",
+     "legendFormat": "au-delà de 95 %"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Fenêtre réellement envoyée (num_ctx médian)",
+   "description": "Le cap coding_agent_max_ctx est un plafond ; minimal_num_ctx choisit un palier sous lui à chaque appel. Surveiller le cap n'apprend rien sur ce que les appels reçoivent.",
+   "gridPos": {
+    "h": 9,
+    "w": 6,
+    "x": 18,
+    "y": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le, model) (rate(alex_llm_num_ctx_tokens_bucket[$__rate_interval])))",
+     "legendFormat": "{{model}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence d'inférence — p50 / p95 / p99",
+   "description": "Histogrammes et non moyennes : presque tout exercice qui échoue meurt au mur horaire, donc la queue est toute la question.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 13
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(alex_llm_inference_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(alex_llm_inference_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95"
+    },
+    {
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(alex_llm_inference_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p99"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Où l'inférence atterrit — appels par endpoint",
+   "description": "Le pool barre sur les poids et classe sur l'empreinte. Ce panneau dit qui a réellement servi, plutôt que ce qu'on suppose du placement.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 13
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (endpoint) (rate(alex_llm_inference_by_model_seconds_count[$__rate_interval]))",
+     "legendFormat": "{{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence par modèle — p95",
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 22
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model) (rate(alex_llm_inference_by_model_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{model}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Chargements de modèle",
+   "description": "Séparé de l'inférence : un pull au premier usage se compte en minutes et se lirait comme un modèle lent à penser.",
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 22
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(alex_model_pull_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95"
+    },
+    {
+     "expr": "sum(rate(alex_model_pull_seconds_count[$__rate_interval])) * 60",
+     "legendFormat": "pulls/min"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Outils fichier — p95 par outil",
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 30
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(alex_file_tool_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{tool}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Conteneurs — cycle de vie par opération",
+   "description": "Mesuré à 4 % du wall clock, plus que tous les builds et tests réunis. C'est de l'overhead par conversation, pas du travail demandé.",
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 30
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, op) (rate(alex_container_lifecycle_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{op}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Commandes dans le conteneur — p95 par nature",
+   "description": "Les builds ne sont pas le coût : run_command tourne à 0,2–0,4 s en moyenne sur des centaines d'appels. C'est la réflexion qui coûte.",
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 30
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(alex_container_exec_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{kind}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Appels d'outil — succès et erreurs par outil",
+   "description": "Combien d'appels, et lesquels échouent. Les histogrammes de latence ci-dessus disent « combien de temps » et seulement pour les outils fichier ; celui-ci dit « combien de fois, et est-ce que ça a marché » pour tous. Un outil dont le taux d'erreur monte est un outil que l'agent réessaie, et une boucle commence toujours par là.",
+   "gridPos": {
+    "h": 9,
+    "w": 16,
+    "x": 0,
+    "y": 38
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (tool, outcome) (rate(alex_tool_calls_total[$__rate_interval]))",
+     "legendFormat": "{{tool}} — {{outcome}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Taux d'erreur par outil",
+   "description": "La part des appels qui n'ont pas rendu ce qu'on leur demandait. Le compte brut suit le volume ; ce ratio suit la qualité, et c'est lui qui se compare entre deux runs de tailles différentes. Un outil sans aucun appel sur la fenêtre n'a pas de point : c'est une division par zéro, pas un zéro.",
+   "gridPos": {
+    "h": 9,
+    "w": 8,
+    "x": 16,
+    "y": 38
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "max": 1,
+     "min": 0
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (tool) (rate(alex_tool_calls_total{outcome=\"error\"}[$__rate_interval])) / sum by (tool) (rate(alex_tool_calls_total[$__rate_interval]))",
+     "legendFormat": "{{tool}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Attente d'un slot GPU — p50, p95 par worker",
+   "description": "Le temps passé avant qu'une requête ne parte, séparé du chargement et de l'inférence. Les trois appellent des correctifs différents : une file qui monte dit que la flotte est trop petite pour la concurrency, un chargement qui monte dit que la fenêtre change trop souvent, une inférence qui monte dit que le modèle ou la carte est lente. Un seul chiffre de bout en bout ne les distinguait pas.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 47
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le, endpoint) (rate(alex_llm_queue_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(alex_llm_queue_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Où passe une inférence — file, chargement, modèle",
+   "description": "Les trois postes côte à côte, en secondes par seconde : ce qui domine désigne le correctif. Le chargement est la part qu'une échelle de contexte plus courte réduit ; la file est celle qu'un worker de plus réduit.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 47
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(rate(alex_llm_queue_seconds_sum[$__rate_interval]))",
+     "legendFormat": "file"
+    },
+    {
+     "expr": "sum(rate(alex_llm_model_load_seconds_sum[$__rate_interval]))",
+     "legendFormat": "chargement"
+    },
+    {
+     "expr": "sum(rate(alex_llm_inference_by_model_seconds_sum[$__rate_interval])) - sum(rate(alex_llm_model_load_seconds_sum[$__rate_interval]))",
+     "legendFormat": "modèle"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Les quatre coûts d'un tour",
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 56
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "Une minute perdue est une file, un chargement de modèle, une compaction ou un modèle lent — et chacune appelle un correctif différent : **une flotte plus grande**, **une échelle de contexte plus courte**, **un contexte mieux tenu**, **un modèle plus petit**. Le total de bout en bout disait quelle minute, jamais laquelle des quatre. Celui qui domine nomme le correctif."
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "1 · File d'attente d'un slot GPU — p50, p95",
+   "description": "Le temps avant qu'une requête ne parte, mesuré à la porte de la pool : les retries et les délais entre eux sont dedans. Monte quand la concurrency dépasse ce que la flotte peut servir.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 60
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le, endpoint) (rate(alex_llm_queue_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(alex_llm_queue_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "2 · Chargement de modèle — p50, p95",
+   "description": "Ollama indexe un runner par modèle : demander une autre fenêtre du même modèle le recharge. Monte quand l'échelle de contexte a plus de barreaux que la flotte n'a de workers.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 60
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le, endpoint) (rate(alex_llm_model_load_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(alex_llm_model_load_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "3 · Compaction du contexte — p50, p95",
+   "description": "Séparé selon qu'elle a payé des résumés : une compaction qui ne fait que jeter des messages et une qui dépense une inférence par passe sont deux prix pour le même mot.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 69
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le, summarised) (rate(alex_context_compaction_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 résumés={{summarised}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, summarised) (rate(alex_context_compaction_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 résumés={{summarised}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "4 · Le modèle lui-même — p50, p95",
+   "description": "Évaluation du prompt plus génération, le chargement retiré. Monte quand le modèle ou la carte est lente — c'est le seul des quatre qu'aucun réglage de placement ne réduit.",
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 69
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.5, sum by (le, model) (rate(alex_llm_inference_by_model_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model) (rate(alex_llm_inference_by_model_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}}"
+    }
+   ]
+  },
+  {
+   "type": "stat",
+   "title": "Uptime",
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 74
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "alex_uptime_seconds",
+     "legendFormat": "uptime"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence d'inférence détaillée — p50",
+   "description": "Médiane par modèle, endpoint GPU, num_ctx et num_predict. L'endpoint est l'adresse du worker GPU qui a servi l'appel.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 78
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint, num_ctx, num_predict) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{model}} @ {{endpoint}} ctx={{num_ctx}} pred={{num_predict}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence d'inférence détaillée — p95",
+   "description": "Queue de latence par modèle, endpoint GPU, num_ctx et num_predict.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 87
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint, num_ctx, num_predict) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{model}} @ {{endpoint}} ctx={{num_ctx}} pred={{num_predict}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence d'inférence détaillée — p99",
+   "description": "Extrême de la queue par modèle, endpoint GPU, num_ctx et num_predict.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 96
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.99, sum by (le, model, endpoint, num_ctx, num_predict) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{model}} @ {{endpoint}} ctx={{num_ctx}} pred={{num_predict}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "File d'attente d'inférence",
+   "description": "Nombre de requêtes en attente et en cours d'inférence dans la pool Ollama. Une file durablement supérieure à zéro signifie que tous les endpoints capables sont occupés.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 105
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 3
+       }
+      ]
+     }
+    }
+   },
+   "targets": [
+    {
+     "expr": "alex_llm_inference_queue",
+     "legendFormat": "agents en attente"
+    },
+    {
+     "expr": "alex_llm_inference_in_flight",
+     "legendFormat": "inférences en cours"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence d'inférence détaillée — p50, p95 par modèle",
+   "description": "Latence p50 et p95 agrégée par modèle, toutes configurations de contexte, prédiction et endpoints confondues.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 114
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Latence d'inférence détaillée — p50, p95 par GPU",
+   "description": "Latence p50 et p95 agrégée par endpoint GPU, tous modèles et paramètres de requête confondus.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 123
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, endpoint) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Chat timing",
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 132
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "## Chat timing\nDurées et débit rapportés par Ollama, ventilés par modèle et endpoint GPU."
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Chat timing — total_ms (p50, p95)",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 136
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint) (rate(alex_llm_chat_total_ms_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint) (rate(alex_llm_chat_total_ms_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}} @ {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Chat timing — eval_ms (p50, p95)",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 145
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint) (rate(alex_llm_chat_eval_ms_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint) (rate(alex_llm_chat_eval_ms_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}} @ {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Chat timing — tokens_per_sec (p50, p95)",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 154
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint) (rate(alex_llm_chat_tokens_per_second_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint) (rate(alex_llm_chat_tokens_per_second_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}} @ {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Tokens générés par inférence — p50, p75, p95, p99",
+   "description": "Nombre de tokens produits par réponse, ventilé par modèle et endpoint GPU.",
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 163
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint) (rate(alex_llm_chat_completion_tokens_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.75, sum by (le, model, endpoint) (rate(alex_llm_chat_completion_tokens_bucket[$__rate_interval])))",
+     "legendFormat": "p75 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint) (rate(alex_llm_chat_completion_tokens_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.99, sum by (le, model, endpoint) (rate(alex_llm_chat_completion_tokens_bucket[$__rate_interval])))",
+     "legendFormat": "p99 {{model}} @ {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Seuil KV cache — latence p95 par fenêtre et GPU",
+   "description": "Ruptures de latence quand la combinaison num_ctx + num_predict augmente l'empreinte KV cache ou force un déport hors GPU dédié.",
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 172
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint, num_ctx, num_predict) (rate(alex_llm_inference_detailed_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "{{model}} @ {{endpoint}} — ctx={{num_ctx}} predict={{num_predict}}"
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Latence d’inférence p95 par combinaison",
+   "description": "p95 instantané par GPU, modèle, num_ctx et num_predict. Les combinaisons sont calculées sur la fenêtre temporelle sélectionnée.",
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 182
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "instant": true,
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint, num_ctx, num_predict) (increase(alex_llm_inference_detailed_seconds_bucket[$__range]))) and on (model, endpoint, num_ctx, num_predict) (sum by (model, endpoint, num_ctx, num_predict) (increase(alex_llm_inference_detailed_seconds_count[$__range])) > 0)"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "model": "Modèle",
+       "endpoint": "GPU",
+       "num_ctx": "num_ctx",
+       "num_predict": "num_predict",
+       "Value": "p95 (s)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Temps d’inférence prédit — p50, p95",
+   "description": "Estimation avant appel, basée sur les tokens du prompt, les tokens de sortie attendus, le contexte et la pénalité d’offload CPU/GPU.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 0,
+    "y": 192
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint) (rate(alex_llm_predicted_inference_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint) (rate(alex_llm_predicted_inference_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}} @ {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Erreur de prédiction d’inférence — p50, p95",
+   "description": "Écart absolu entre la durée prédite et la durée totale effectivement rapportée par Ollama.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 12,
+    "y": 192
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, model, endpoint) (rate(alex_llm_inference_prediction_error_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{model}} @ {{endpoint}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, model, endpoint) (rate(alex_llm_inference_prediction_error_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{model}} @ {{endpoint}}"
+    }
+   ]
+  },
+  {
+   "type": "piechart",
+   "title": "Où va le temps d'un agent — part par activité",
+   "description": "Part du temps de boucle passée à déclarer, finir, lire, écrire ou exécuter. Chaque observation est une inférence plus l'outil qu'elle a demandé, donc les parts couvrent tout le temps de la boucle. Filtrer par agent ou modèle avec les variables.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 0,
+    "y": 202
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (kind) (rate(alex_agent_turn_seconds_sum[$__rate_interval]))",
+     "legendFormat": "{{kind}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Où va le temps d'un agent — part par activité dans le temps",
+   "description": "La même chose en évolution. Une part de `declare` qui monte sans que `write` suive est un agent qui parle de son travail au lieu de le faire.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 12,
+    "y": 202
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "stacking": {
+       "mode": "percent"
+      }
+     }
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (kind) (rate(alex_agent_turn_seconds_sum[$__rate_interval]))",
+     "legendFormat": "{{kind}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Temps par activité et par agent",
+   "description": "Quel agent dépense quoi. Un agent dont `read` domine explore sans produire ; un agent dont `declare` domine n'arrive pas à formuler ce qu'il prouve.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 0,
+    "y": 212
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (agent, kind) (rate(alex_agent_turn_seconds_sum[$__rate_interval]))",
+     "legendFormat": "{{agent}} · {{kind}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Temps par activité et par modèle",
+   "description": "La même décomposition par modèle, pour comparer ce qu'un 4b et un 9b font de leur temps sur le même travail.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 12,
+    "y": 212
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (model, kind) (rate(alex_agent_turn_seconds_sum[$__rate_interval]))",
+     "legendFormat": "{{model}} · {{kind}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Coût d'un tour par activité — p50, p95",
+   "description": "Combien coûte un tour selon ce qu'il fait. Un `write` à 30 s est un gros fichier passé par les arguments JSON de l'appel ; un `declare` à 30 s est un agent qui cherche quoi prouver.",
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 222
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.50, sum by (le, kind) (rate(alex_agent_turn_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50 {{kind}}"
+    },
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(alex_agent_turn_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{kind}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Appels d'outil mal formés — relances et replis par agent",
+   "description": "Le modèle a écrit un appel d'outil qu'Ollama n'a pas su lire (HTTP 500 « failed to parse JSON »). « retried » : le client a redemandé avec les outils. « fallback » : trois tentatives cassées de suite, le client a redemandé sans outils, et le modèle a répondu en prose — c'est la série à faire tendre vers zéro. Mesuré le 2026-10-04 sur une moulinette de quatorze exercices : 104 relances, 20 replis.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 0,
+    "y": 232
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (agent, outcome) (increase(alex_llm_malformed_tool_call_total[$__rate_interval]))",
+     "legendFormat": "{{agent}} · {{outcome}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Part des appels dont le JSON était cassé — par agent",
+   "description": "Appels mal formés rapportés à tous les appels de l'agent (alex_llm_inference_detailed_seconds_count). Le compte brut suit le volume ; ce ratio dit si un agent écrit plus mal ses appels que les autres. L'éclaireur en était à un tiers contre 4 % pour le reste du roster avant la réécriture de sa persona (v82) ; c'est ce que cette courbe doit confirmer ou démentir. Un agent sans appel sur la fenêtre n'a pas de point.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 12,
+    "y": 232
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (agent) (rate(alex_llm_malformed_tool_call_total[$__rate_interval])) / sum by (agent) (rate(alex_llm_inference_detailed_seconds_count[$__rate_interval]))",
+     "legendFormat": "{{agent}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Part des lectures qui redemandent un fichier déjà lu — par agent",
+   "description": "alex_file_reads_total{kind=\"repeat\"} rapporté à toutes les lectures. Une relecture est une requête read_file strictement identique — même chemin, mêmes arguments — à une déjà faite dans la même conversation. Mesuré sur 18 runs et 1971 lectures le 2026-10-04 : 41 % de relectures, et ce n'est pas un symptôme d'échec — 39 % sur les exercices qui passent, 45 % sur ceux qui tombent en timeout. À ~6 s d'inférence par appel, cela faisait environ quatre-vingt-dix minutes de modèle sur ces runs. Le garde withhold_read_file ne compare que deux appels consécutifs, donc il ne voit presque rien de cette courbe : il suffit d'une édition entre les deux lectures. Ce qui doit faire baisser cette part, c'est que l'agent retrouve le contenu là où il est déjà — l'enveloppe ## Files read — pas qu'on lui retire l'outil.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 0,
+    "y": 242
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (agent) (rate(alex_file_reads_total{kind=\"repeat\"}[$__rate_interval])) / sum by (agent) (rate(alex_file_reads_total[$__rate_interval]))",
+     "legendFormat": "{{agent}}"
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Lectures par seconde — première demande contre redemande",
+   "description": "Les deux moitiés en valeur absolue, parce que la part seule ment dans les deux sens : un agent qui lit beaucoup relit mécaniquement plus, et une part qui baisse pendant que les deux courbes montent n'est pas une amélioration. C'est ici qu'on voit si un changement supprime des relectures ou déplace simplement le volume.",
+   "gridPos": {
+    "h": 10,
+    "w": 12,
+    "x": 12,
+    "y": 242
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "min": 0
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (kind) (rate(alex_file_reads_total[$__rate_interval]))",
+     "legendFormat": "{{kind}}"
+    }
+   ]
+  }
+ ]
+}

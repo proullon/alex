@@ -1,0 +1,49 @@
+#!/usr/bin/python3
+"""Configure tea privately from a build secret or an optional runtime token."""
+import json
+import os
+from pathlib import Path
+import sys
+from urllib.parse import urlparse
+
+
+def configure_tea():
+    token = os.environ.pop("GITEA_TOKEN", "").strip()
+    if not token:
+        return
+    # The forge is the deployment's, so it comes from the build rather than a
+    # default that would point every other install at a host it cannot see.
+    url = os.environ.get("GITEA_URL", "").strip()
+    if not url:
+        sys.exit("GITEA_URL is required to configure tea")
+    ssh_host = os.environ.get("GITEA_SSH_HOST", "").strip() or urlparse(url).hostname
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+    directory = config_home / "tea"
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    config = {"logins": [{
+        "name": "alex",
+        "url": url,
+        "user": "Alex",
+        "token": token,
+        "default": True,
+        "ssh_host": ssh_host,
+        "insecure": False,
+        "version_check": False,
+    }]}
+    # JSON is valid YAML; escaping credentials/URLs is delegated to the encoder.
+    path = directory / "config.yml"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        json.dump(config, stream)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--configure-from":
+        os.environ["GITEA_TOKEN"] = Path(sys.argv[2]).read_text().strip()
+        if not os.environ["GITEA_TOKEN"]:
+            sys.exit("Empty Gitea token file")
+        configure_tea()
+        sys.exit(0)
+    configure_tea()
+    os.execvp(sys.argv[1], sys.argv[1:])

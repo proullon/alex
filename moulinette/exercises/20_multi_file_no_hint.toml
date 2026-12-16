@@ -1,0 +1,19 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "20_multi_file_no_hint"
+name = "Rust workspace with two crates"
+difficulty = 3
+timeout_secs = 500
+
+[task]
+prompt = """Create a Rust workspace at /workspace/myworkspace with two crates:
+1. A library crate 'core_math' with two public functions: add(a: i32, b: i32) -> i32 and multiply(a: i32, b: i32) -> i32
+2. A binary crate 'cli' that depends on core_math and takes two number arguments, printing their sum and product
+
+The workspace Cargo.toml should list both members. Make sure 'cargo test --workspace' and 'cargo run -p cli -- 3 4' both work from /workspace/myworkspace."""
+
+[validation]
+command = "cd /workspace/myworkspace && cargo test --workspace 2>&1 && cargo run -p cli -- 3 4 2>&1"
+expect_exit_code = 0
+expect_stdout_contains_all = ["test result: ok", "7", "12"]

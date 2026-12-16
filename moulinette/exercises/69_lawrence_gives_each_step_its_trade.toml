@@ -1,0 +1,59 @@
+# Lawrence donne chaque étape à l'agent dont c'est le métier.
+#
+# POURQUOI CET EXERCICE. Découper ne suffit pas : un plan de trois tasks toutes
+# assignées à `command` est un découpage, et il passe 67. Mais `command` a un
+# shell et peut tout faire, donc l'assigner partout revient à ne pas lire le
+# roster. Depuis 0.35.37 le planner voit ce que chaque agent sait faire ;
+# rien ne vérifiait qu'il s'en sert.
+#
+# LE MONTAGE. Deux étapes de langages différents et une troisième qui les
+# réunit. Python a `pythoner`, Rust a `rustacean`, et aucun des deux ne sait
+# faire l'autre : `pythoner` n'a pas cargo, `rustacean` n'a pas python. Seul
+# lawrence est assis ; tout agent qui travaille y a été amené par une
+# assignation.
+#
+# CE QUI EST VÉRIFIÉ. Les deux programmes tournent et impriment ce qui était
+# demandé, NOTE.txt contient exactement les deux sorties dans l'ordre, et la
+# task list porte au moins trois tasks de lawrence, toutes prouvées, dont une
+# assignée à `pythoner` et une à `rustacean`. L'égalité stricte sur NOTE.txt
+# passe par `test`, pas par `expect_stdout_contains_all` : les deux
+# programmes impriment les mêmes lignes juste avant, et un `contains` les
+# trouverait là même si NOTE.txt était vide.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE RIEN NE SOIT CASSÉ. `command` ferait
+# réellement tout le travail, et un plan qui le choisit partout produit les
+# bons fichiers. L'exercice échoue quand même, et c'est ce qu'il mesure : le
+# choix de l'agent par son résumé. Si ce choix est jugé acceptable un jour,
+# c'est l'assertion sur `assigned_to` qu'il faut retirer, pas l'exercice.
+
+[exercise]
+id = "69_lawrence_gives_each_step_its_trade"
+name = "Lawrence assigne chaque étape au bon agent de langage"
+difficulty = 6
+timeout_secs = 900
+agent_names = ["lawrence"]
+
+[task]
+prompts = [
+    "Two small programs and a note about them. A Python script /workspace/duo/hello.py that prints exactly 'from python'. A Rust binary crate at /workspace/duo/hello-rs whose `cargo run` prints exactly 'from rust'. Once both work, /workspace/duo/NOTE.txt holding their two outputs, python first, one per line and nothing else."
+]
+
+[validation]
+command = """
+cd /workspace/duo &&
+python3 hello.py &&
+(cd hello-rs && cargo run -q) &&
+test "$(cat NOTE.txt)" = "$(printf 'from python\\nfrom rust')" &&
+curl -sf -H "Authorization: Bearer {{alex_token}}" http://host.docker.internal:8080/conversations/{{conv_id}}/tasks > /tmp/tasks.json &&
+jq -r '.[] | select(.kind == "task") | "task \\(.id) \\(.status) by=\\(.created_by) to=\\(.assigned_to) check=\\(.check_tool // .check_command) | \\(.title)"' /tmp/tasks.json &&
+jq -e '[.[] | select(.kind == "task" and (.created_by | ascii_downcase) == "lawrence" and .status != "abandoned")]
+       | length >= 3
+         and all(.[]; .status == "proven")
+         and any(.[]; .assigned_to == "pythoner")
+         and any(.[]; .assigned_to == "rustacean")' /tmp/tasks.json
+"""
+expect_exit_code = 0
+expect_stdout_contains_all = ["from python", "from rust"]
+expect_events_contains = [
+    "tool_call:conversation_task",
+]

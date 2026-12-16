@@ -1,0 +1,23 @@
+[exercise]
+id = "45_direct_file_task"
+name = "Explicit file task bypasses planner"
+difficulty = 3
+timeout_secs = 300
+
+[setup]
+commands = [
+  "mkdir -p /workspace/demo/src",
+  "printf 'fn main() { println!(\"hello\"); }\\n' > /workspace/demo/src/main.rs",
+  "printf '[package]\\nname = \"demo\"\\nversion = \"0.1.0\"\\nedition = \"2021\"\\n' > /workspace/demo/Cargo.toml"
+]
+
+[task]
+prompt = """In /workspace/demo/src/main.rs, add a --version subcommand that prints `demo 1.0`.
+Keep the existing default output working. Build and test the binary."""
+
+[validation]
+command = "cd /workspace/demo && cargo run -- --version && cargo run"
+expect_exit_code = 0
+expect_stdout_contains_all = ["demo 1.0", "hello"]
+expect_events_contains = ["classification:delegate=true"]
+expect_events_absent = ["planner_start", "planner_classification"]

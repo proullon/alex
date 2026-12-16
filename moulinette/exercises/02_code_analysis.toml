@@ -1,0 +1,27 @@
+[exercise]
+id = "02_code_analysis"
+name = "Analyze code and answer questions"
+difficulty = 3
+timeout_secs = 500
+
+[setup]
+commands = [
+  "mkdir -p /workspace",
+  "cat > /workspace/mystery.py << 'PYEOF'\nclass Node:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\ndef build(values):\n    if not values:\n        return None\n    mid = len(values) // 2\n    return Node(\n        values[mid],\n        build(values[:mid]),\n        build(values[mid+1:])\n    )\n\ndef walk(node):\n    if node is None:\n        return []\n    return walk(node.left) + [node.value] + walk(node.right)\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\ndef search(node, target):\n    if node is None:\n        return False\n    if target == node.value:\n        return True\n    elif target < node.value:\n        return search(node.left, target)\n    else:\n        return search(node.right, target)\nPYEOF"
+]
+
+[task]
+prompt = """Read the file /workspace/mystery.py carefully. This code implements a data structure and several operations on it.
+
+Create a file /workspace/analysis.txt that answers these questions, one per line, with just the answer:
+1. What data structure does this code implement? (answer with the common name, e.g. 'linked list', 'hash table', etc.)
+2. What does the build() function assume about the input list? (one word: 'sorted' or 'unsorted')
+3. What is the height of the tree built from [1,2,3,4,5,6,7]? (just the number)
+4. Does search(root, 5) return True or False for a tree built from [1,2,3,4,5,6,7]? (True or False)
+5. What is the time complexity of the search function in big-O notation? (e.g. O(n), O(log n), etc.)"""
+
+[validation]
+command = "cat /workspace/analysis.txt"
+expect_exit_code = 0
+expect_stdout_regex = "(?i)binary\\s*(search)?\\s*tree[\\s\\S]*sorted"
+expect_stdout_contains_all = ["3", "True", "O(log n)"]

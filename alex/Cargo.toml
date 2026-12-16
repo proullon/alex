@@ -1,0 +1,17 @@
+[package]
+name = "alex"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[dependencies]
+api = { path = "../crates/api" }
+client = { path = "../crates/client" }
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"
+anyhow = "1"
+chrono = "0.4"
+ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
+crossterm = "0.28"
+pulldown-cmark = "0.12"

@@ -1,0 +1,33 @@
+[package]
+name = "alexd"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[dependencies]
+axum = "0.7"
+axum-server = "0.7"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "charset", "http2"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "macros"] }
+llm = { path = "../crates/llm" }
+container = { path = "../crates/container" }
+continuity = { path = "../crates/continuity" }
+api = { path = "../crates/api" }
+store = { path = "../crates/store" }
+tools = { path = "../crates/tools" }
+engine = { path = "../crates/engine" }
+anyhow = "1"
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures = "0.3"
+prometheus = { version = "0.14.0", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

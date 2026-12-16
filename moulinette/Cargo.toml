@@ -1,0 +1,32 @@
+[package]
+name = "moulinette"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+default-run = "moulinette"
+
+[dependencies]
+continuity = { path = "../crates/continuity" }
+api = { path = "../crates/api" }
+client = { path = "../crates/client" }
+clap = { version = "4", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "charset", "http2"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+anyhow = "1"
+regex = "1"
+base64 = "0.22"
+
+[[bin]]
+name = "classify_exercises"
+path = "src/bin/classify_exercises.rs"
+
+[[bin]]
+name = "test_planner"
+path = "src/bin/test_planner.rs"
+
+[[bin]]
+name = "compare"
+path = "src/bin/compare.rs"

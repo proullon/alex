@@ -1,0 +1,22 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "06_python_unittest"
+name = "Write unittest for existing code"
+difficulty = 2
+timeout_secs = 500
+
+[setup]
+commands = [
+    "mkdir -p /workspace/mymath && printf '' > /workspace/mymath/__init__.py && printf 'def add(a, b):\\n    return a + b\\n\\ndef multiply(a, b):\\n    return a * b\\n' > /workspace/mymath/ops.py"
+]
+
+[task]
+prompt = """The directory /workspace/mymath/ already contains a Python package with a module ops.py that has two functions: add(a, b) and multiply(a, b).
+
+Write tests for both functions. Include at least 2 test methods. Make sure the tests pass."""
+
+[validation]
+command = "cd /workspace/mymath && pytest -q 2>&1"
+expect_exit_code = 0
+expect_stdout_regex = "\\d+ passed"

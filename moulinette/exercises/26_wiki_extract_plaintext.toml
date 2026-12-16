@@ -1,0 +1,29 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "26_wiki_extract_plaintext"
+name = "Extract plaintext from mini dump"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  "mkdir -p /workspace/wiki_minidump",
+  "cat > /workspace/wiki_minidump/dump.xml << 'XMLEOF'\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mediawiki xmlns=\"http://www.mediawiki.org/xml/export-0.10/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.mediawiki.org/xml/export-0.10/ http://www.mediawiki.org/xml/export-0.10.xsd\" version=\"0.10\" xml:lang=\"en\">\n  <siteinfo>\n    <sitename>MiniWiki</sitename>\n    <dbname>miniwiki</dbname>\n    <base>https://example.invalid/wiki/Main_Page</base>\n    <generator>MediaWiki 1.41</generator>\n    <case>first-letter</case>\n    <namespaces>\n      <namespace key=\"0\" case=\"first-letter\" />\n    </namespaces>\n  </siteinfo>\n\n  <page>\n    <title>Alpha</title>\n    <ns>0</ns>\n    <id>1</id>\n    <revision>\n      <id>11</id>\n      <timestamp>2026-03-01T00:00:00Z</timestamp>\n      <contributor><username>Tester</username><id>100</id></contributor>\n      <comment>init</comment>\n      <model>wikitext</model>\n      <format>text/x-wiki</format>\n      <text xml:space=\"preserve\">This is ''italic'' and a link to [[Alpha]].</text>\n    </revision>\n  </page>\n\n  <page>\n    <title>Beta</title>\n    <ns>0</ns>\n    <id>2</id>\n    <revision>\n      <id>12</id>\n      <timestamp>2026-03-01T00:00:01Z</timestamp>\n      <contributor><username>Tester</username><id>100</id></contributor>\n      <comment>init</comment>\n      <model>wikitext</model>\n      <format>text/x-wiki</format>\n      <text xml:space=\"preserve\">See [[Alpha|the first page]] and keep plain text.</text>\n    </revision>\n  </page>\n\n  <page>\n    <title>Gamma</title>\n    <ns>0</ns>\n    <id>3</id>\n    <revision>\n      <id>13</id>\n      <timestamp>2026-03-01T00:00:02Z</timestamp>\n      <contributor><username>Tester</username><id>100</id></contributor>\n      <comment>init</comment>\n      <model>wikitext</model>\n      <format>text/x-wiki</format>\n      <text xml:space=\"preserve\">Mix ''formatting'' with [[Links]] and [[Links|labels]].</text>\n    </revision>\n  </page>\n\n</mediawiki>\nXMLEOF",
+  "test -s /workspace/wiki_minidump/dump.xml"
+]
+
+[task]
+prompt = """Create a Python project at /workspace/wiki_extract:
+1. Provide a CLI 'wiki-extract' that reads /workspace/wiki_minidump/dump.xml
+2. Extract each page into JSONL at /workspace/wiki_extract/out.jsonl with fields: {title, text}
+3. Convert simple wikitext to plain text:
+   - remove [[...]] markup keeping the visible label (e.g. [[A|B]] -> B, [[A]] -> A)
+   - remove ''italic'' markers but keep the text
+4. Add pytest tests for the wikitext->text function using small examples
+5. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "cd /workspace/wiki_extract && pytest -q 2>&1 && test -s /workspace/wiki_extract/out.jsonl && python3 <<'PYEOF'\nimport json, pathlib\np = pathlib.Path(\"/workspace/wiki_extract/out.jsonl\")\nlines = p.read_text().splitlines()\nassert len(lines) == 3\no = json.loads(lines[0])\nassert \"title\" in o and \"text\" in o\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

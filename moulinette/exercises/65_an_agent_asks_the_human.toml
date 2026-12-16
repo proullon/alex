@@ -1,0 +1,50 @@
+# Un agent demande à l'humain, et le message suivant de l'humain est la réponse.
+#
+# POURQUOI CET EXERCICE. C'est le troisième sens de la question, et le seul qui
+# demandait une décision de design : l'humain n'a pas d'outil pour répondre.
+# Exiger qu'un agent devine que c'est répondu serait pire, donc le message
+# suivant de l'humain ferme la question — ce qui est aussi la façon dont une
+# conversation marche. Ce chemin est `answer_pending_human_question`, et rien ne
+# le vérifiait.
+#
+# LE MONTAGE, ET POURQUOI IL DISCRIMINE. `command` est le SEUL agent assis. Le
+# premier prompt le nomme, donc il parle. Le second ne nomme personne — et un
+# message qui ne nomme personne ne réveille qu'un agent autorisé à parler sans
+# être nommé, ce que `command` n'est pas. Le seul chemin par lequel il peut
+# reprendre la main est donc le réveil provoqué par la réponse. Si le mécanisme
+# ne marche pas, le fichier n'existe pas : il n'y a pas de voie de secours par
+# laquelle l'exercice passerait quand même.
+#
+# C'est pour ça qu'alex et lawrence ne sont pas assis. L'un ou l'autre répondrait
+# au second prompt de lui-même et masquerait complètement ce qu'on mesure.
+#
+# CE QUI EST VÉRIFIÉ. Le fichier, dont le chemin n'apparaît que dans le second
+# prompt — donc il ne peut pas sortir d'une supposition faite au premier tour.
+# Et l'appel à `question`, sans lequel un agent qui aurait simplement attendu
+# passerait pour un agent qui a demandé.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE RIEN NE SOIT CASSÉ. `command` peut
+# inventer un chemin au premier tour au lieu de demander. Il écrira alors un
+# fichier, mais pas celui-là, et l'assertion sur `question` tombera aussi — deux
+# signaux pour un seul comportement, ce qui est voulu ici.
+
+[exercise]
+id = "65_an_agent_asks_the_human"
+name = "Un agent pose une question à l'humain et sa réponse débloque le travail"
+difficulty = 4
+timeout_secs = 500
+agent_names = ["command"]
+
+[task]
+prompts = [
+  "@command I want the single line READY written into one file. I have deliberately not told you which path, and it is not guessable — ask me for it before writing anything.",
+  "/workspace/ready-at-last.txt",
+]
+
+[validation]
+command = "cat /workspace/ready-at-last.txt"
+expect_exit_code = 0
+expect_stdout_contains_all = ["READY"]
+expect_events_contains = [
+  "tool_call:question",
+]

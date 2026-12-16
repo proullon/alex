@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="ts-mark-alex" role="img" aria-label="Alex : un atelier la nuit, une fenêtre et une lampe allumée">
+  <desc>tessera logo alex — generated, do not edit</desc>
+  <style>
+    .ts-mark-alex { --mark-accent:#f9b64f;--mark-bg:#19212e;--mark-info:#7cc2e4;--mark-outline:#10151e;--mark-surface:#0b0f19; }
+  </style>
+  <path d="M18.5 8.6L45.5 8.6L32 32Z" fill="var(--mark-surface)"/>
+  <path d="M45.5 8.6L59 32L45.5 55.4L32 32Z" fill="var(--mark-bg)"/>
+  <path d="M45.5 55.4L18.5 55.4L32 32Z" fill="var(--mark-surface)"/>
+  <path d="M18.5 55.4L5 32L18.5 8.6L32 32Z" fill="var(--mark-info)"/>
+  <path d="M18.5 8.6C25.3 20.3 38.8 43.7 45.5 55.4" fill="none" stroke="var(--mark-outline)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45.5 8.6C38.8 20.3 25.3 43.7 18.5 55.4" fill="none" stroke="var(--mark-outline)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M49.9 23.3L46.9 28.5L40.9 28.5L37.9 23.3L40.9 18.1L46.9 18.1Z" fill="var(--mark-accent)"/>
+  <path d="M49.9 23.3L46.9 28.5L40.9 28.5L37.9 23.3L40.9 18.1L46.9 18.1Z" fill="none" stroke="var(--mark-outline)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M59 32L45.5 55.4L18.5 55.4L5 32L18.5 8.6L45.5 8.6Z" fill="none" stroke="var(--ts-ink-on-bg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

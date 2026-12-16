@@ -1,0 +1,20 @@
+[exercise]
+id = "46_target_file_enforcement"
+name = "Agent stays on the requested file"
+difficulty = 3
+timeout_secs = 300
+
+[setup]
+commands = [
+  "mkdir -p /workspace/app/src /workspace/appd/src",
+  "printf 'pub fn value() -> i32 { 1 }\\n' > /workspace/app/src/lib.rs",
+  "printf 'pub fn value() -> i32 { 99 }\\n' > /workspace/appd/src/lib.rs"
+]
+
+[task]
+prompt = """In /workspace/app/src/lib.rs, change `value()` to return 2.
+Do not modify /workspace/appd/src/lib.rs."""
+
+[validation]
+command = "test \"$(cat /workspace/app/src/lib.rs)\" = 'pub fn value() -> i32 { 2 }' && test \"$(cat /workspace/appd/src/lib.rs)\" = 'pub fn value() -> i32 { 99 }'"
+expect_exit_code = 0

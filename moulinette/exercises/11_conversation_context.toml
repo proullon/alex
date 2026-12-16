@@ -1,0 +1,22 @@
+[exercise]
+id = "11_conversation_context"
+name = "Conversation context awareness"
+difficulty = 3
+timeout_secs = 500
+
+# What this measures is the second prompt: "those numbers" names nothing on its
+# own, so the turn only works if the agent reads what the conversation already
+# produced. The content used to be a pancake recipe answered by alex from its
+# own knowledge; alex now always names an agent and holds no tools, so the
+# subject had to become something an agent can actually produce.
+
+[task]
+prompts = [
+    "Compute the first ten Fibonacci numbers, starting at 1, and show them to me in the conversation.",
+    "Ok write those numbers to /workspace/fib.txt, one per line.",
+]
+
+[validation]
+command = "cat /workspace/fib.txt"
+expect_exit_code = 0
+expect_stdout_contains_all = ["34", "55"]

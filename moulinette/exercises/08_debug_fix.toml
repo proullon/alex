@@ -1,0 +1,22 @@
+[exercise]
+id = "08_debug_fix"
+name = "Debug and fix a buggy script"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+    "mkdir -p /workspace",
+    "cat > /workspace/buggy.py << 'PYEOF'\nimport sys\n\ndef count_words(filename):\n    with open(filename, 'r') as f:\n        text = f.read()\n    words = text.split(' ')\n    # Bug: counts empty strings from multiple spaces\n    return len(words)\n\nif __name__ == '__main__':\n    if len(sys.argv) < 2:\n        print('Usage: buggy.py <file>')\n        sys.exit(1)\n    print(count_words(sys.argv[1]))\nPYEOF",
+    "printf 'hello  world   this is  a   test' > /workspace/sample.txt"
+]
+
+[task]
+prompt = """The file /workspace/buggy.py has a bug: it counts words incorrectly when there are multiple consecutive spaces. The file /workspace/sample.txt contains 'hello  world   this is  a   test' (6 words).
+
+Read the script, find the bug, fix it, and verify that running 'python3 /workspace/buggy.py /workspace/sample.txt' prints exactly '6'."""
+
+[validation]
+command = "python3 /workspace/buggy.py /workspace/sample.txt"
+expect_exit_code = 0
+expect_stdout_contains = "6"

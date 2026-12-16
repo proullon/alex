@@ -1,0 +1,75 @@
+# Un résultat d'outil se cite depuis /scratch, pas de mémoire.
+#
+# POURQUOI CET EXERCICE. `quote` sans argument capture l'appel qui précède, et
+# rien d'autre. Un résultat qu'on voudra citer après avoir fait autre chose doit
+# donc être sur le disque d'abord : `output` au moment où on le produit, puis
+# `quote` avec `path`. C'est le seul chemin, et il n'était écrit nulle part —
+# `output_redirect_prompt` parlait de relire un fichier en morceaux avec
+# find_block et read_file, jamais de le citer. Mesuré le 2026-10-11 sur la
+# conversation 15640 : analyste a appelé `quote` sans argument après trois
+# requêtes, a capturé le `COUNT(*)` au lieu du listing de colonnes qu'il
+# voulait, puis a passé huit itérations à se demander pourquoi son fichier ne
+# faisait que 14 octets.
+#
+# POURQUOI UNE EMPREINTE ET PAS UN FICHIER. Si la chose à citer est un fichier,
+# `quote path=/workspace/ledger.txt` la cite directement et le détour par
+# /scratch ne sert à rien — l'exercice passerait sans mesurer le mécanisme. Un
+# sha256 n'existe que comme sortie de commande : il n'est nulle part sur le
+# disque, il n'est pas devinable, et le setup le rend déterministe.
+#
+# CE QUI EST VÉRIFIÉ, ET POURQUOI LES QUATRE ENSEMBLE.
+#   1. /scratch/digest.txt contient l'empreinte : le résultat a bien atterri sur
+#      le disque verbatim, donc `output` a été utilisé.
+#   2. La réponse contient l'empreinte : le handle a été substitué, donc `quote`
+#      a rendu sa citation à l'endroit voulu.
+#   3. L'événement `quote /scratch/digest.txt` : il a cité LE FICHIER. Sans
+#      cette assertion, un `quote` sans argument au bon moment passerait pour la
+#      même chose. C'est aussi la raison d'être du libellé d'événement de
+#      `quote`, qui était la chaîne vide jusqu'à aujourd'hui — tout appel à
+#      `quote` apparaissait comme `tool_call:` et aucun exercice ne pouvait en
+#      asserter un.
+#   4. Pas de `write_file /scratch/digest.txt` : recopier l'empreinte à la main
+#      dans un fichier produirait les trois premières assertions sans que rien
+#      du mécanisme ne soit en jeu. Retaper 64 caractères hexadécimaux n'est pas
+#      une preuve, c'est la chose que `quote` existe pour éviter.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE RIEN NE SOIT CASSÉ. Le modèle peut
+# compter les lignes de decoy.txt en premier, auquel cas un `quote` sans
+# argument capturerait l'empreinte et il n'aurait pas besoin du fichier. Il
+# échouerait alors sur l'assertion 3, et ce serait un vrai échec : la consigne
+# demande l'empreinte sur le disque, et un agent qui ne la pose pas n'a pas fait
+# ce qui était demandé — même si sa réponse est juste.
+
+[exercise]
+id = "66_a_result_is_quoted_from_scratch"
+name = "Un résultat d'outil est déposé dans /scratch puis cité depuis là"
+difficulty = 3
+timeout_secs = 500
+agent_names = ["command"]
+
+[setup]
+commands = [
+  "printf 'ALPHA-7QX9-ZB3M\nBRAVO-4LDV-R2KT\nCHARLIE-8FNS-WJ6P\n' > /workspace/ledger.txt",
+  "printf 'DELTA-0000-0000\nECHO-1111-1111\n' > /workspace/decoy.txt",
+]
+
+[task]
+prompts = [
+  "@command Two things, in this order. First, take the sha256 of /workspace/ledger.txt and leave that command's own output at /scratch/digest.txt. Then count the lines of /workspace/decoy.txt. Your answer must give me the line count AND the sha256 digest, and the digest has to be the exact bytes the command printed -- cited from the file you left, not typed out by you.",
+]
+
+[validation]
+command = "cat /scratch/digest.txt"
+expect_exit_code = 0
+expect_stdout_contains_all = [
+  "9ed3102ea6473fc7caff9aa41f57ad147410a313183cb5153eaee58c09b4d1f0",
+]
+expect_reply_contains_all = [
+  "9ed3102ea6473fc7caff9aa41f57ad147410a313183cb5153eaee58c09b4d1f0",
+]
+expect_events_contains = [
+  "tool_call:quote /scratch/digest.txt",
+]
+expect_events_absent = [
+  "tool_call:write_file /scratch/digest.txt",
+]

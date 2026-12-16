@@ -1,0 +1,54 @@
+# Alex passe la main à lawrence quand la demande est une chaîne.
+#
+# POURQUOI CET EXERCICE. v87 a retiré `conversation_task` à alex : la mesure
+# disait qu'un orchestrateur qui tient une liste cesse de router (151
+# réassignations redondantes en un run, sept exercices perdus). La répartition
+# qui reste est : alex route une demande ponctuelle en une mention, lawrence
+# prend ce qui demande plusieurs étapes ordonnées. Rien ne vérifiait qu'alex
+# reconnaît la seconde.
+#
+# LE MONTAGE. Une demande qui annonce elle-même son ordre — « d'abord ceci,
+# ensuite cela, et le second ne peut pas commencer avant » — devant un alex qui
+# n'a aucun outil pour la découper. S'il essaie de répondre lui-même ou nomme
+# un agent de travail, il n'y a personne pour tenir la séquence.
+#
+# CE QUI EST VÉRIFIÉ. Une mention de lawrence par alex, puis un message de
+# lawrence : l'invitation a eu lieu et le destinataire a répondu. Et le fichier
+# à deux lignes dans l'ordre, qui est la seule preuve qu'une chaîne a vraiment
+# tourné — deux lignes dans le bon ordre ne sortent pas d'une exécution
+# simultanée.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE RIEN NE SOIT CASSÉ. alex peut nommer
+# directement l'agent de travail, qui ferait les deux étapes en séquence tout
+# seul et produirait le bon fichier. L'assertion sur lawrence est là pour que
+# ce cas ne passe pas pour une délégation réussie.
+#
+# LAWRENCE N'EST PAS ASSIS AU DÉPART, et c'est ce qui rend l'exercice valide.
+# Assis, il détient `conversation_task`, donc `may_speak_unprompted` l'autorise
+# à répondre à une demande qui ne nomme personne : le 2026-10-10 il a pris le
+# travail, posé le plan et fait exécuter la chaîne par command sans qu'alex
+# parle une seule fois. Le fichier était juste, l'assertion `@lawrence`
+# échouait, et l'exercice mesurait la self-selection de lawrence plutôt que la
+# passation d'alex. Hors de la conversation, la mention d'alex est le seul
+# chemin par lequel lawrence peut apparaître — c'est le montage de 53.
+
+[exercise]
+id = "58_alex_defers_to_lawrence"
+name = "Alex passe la main à lawrence pour une chaîne"
+difficulty = 4
+timeout_secs = 500
+agent_names = ["alex"]
+
+[task]
+prompts = [
+    "Two steps, in this order, and the second cannot start before the first is done. Step one: create /workspace/chain.txt containing exactly the single line 'one'. Step two: append a second line 'two' to that same file."
+]
+
+[validation]
+command = "cat /workspace/chain.txt"
+expect_exit_code = 0
+expect_stdout_contains_all = ["one", "two"]
+expect_events_contains = [
+    "@lawrence",
+    "message:assistant:lawrence",
+]

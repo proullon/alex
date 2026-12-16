@@ -1,0 +1,22 @@
+[Unit]
+Description=Relay alexd conversation events to desktop notifications
+
+# graphical-session.target is the target that is actually active in this
+# session. sway-session.target exists here but stays dead -- sway starts its
+# helpers with exec_always instead -- so wiring the relay to it would mean the
+# relay never starts at all.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/alex-notify
+
+# journalctl -f terminates on journal rotation, and on resume from suspend. The
+# relay follows the tail and holds no state, so restarting it is always safe and
+# never replays history (-n 0 in the script).
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

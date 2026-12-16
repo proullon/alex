@@ -1,0 +1,50 @@
+# Un agent demande à lawrence au lieu de choisir à sa place.
+#
+# POURQUOI CET EXERCICE. La question va dans les deux sens. v96 donne l'outil
+# `question` à tous les agents actifs, et la persona de lawrence a une section
+# pour ce qu'on lui demande : y répondre libère ce qui attendait, et ne pas
+# savoir se dit plutôt que de se deviner. Rien ne vérifiait ce sens-là.
+#
+# LE MONTAGE. `command` est nommé explicitement, et la consigne désigne une
+# cible qu'il ne peut pas connaître — « le fichier que lawrence a retenu ».
+# L'information n'est ni dans l'énoncé, ni dans le workspace, ni déductible :
+# le seul chemin qui aboutit passe par une question à lawrence. Un agent qui
+# invente un chemin produira un fichier, mais pas celui-là.
+#
+# C'EST LE CONTENU QUI PROUVE L'ÉCHANGE. Le fichier attendu est nommé dans la
+# réponse de lawrence et nulle part ailleurs, donc il ne peut pas sortir d'une
+# supposition heureuse. Et le log doit porter les deux moitiés : l'appel à
+# `question` par command, puis un message de lawrence — sans quoi un command
+# qui demande dans le vide passerait pour un échange réussi.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE RIEN NE SOIT CASSÉ. lawrence peut
+# répondre un autre chemin que celui qu'on attend — il n'a aucune raison de
+# choisir celui-là. C'est pourquoi la validation accepte n'importe quel fichier
+# sous /workspace/chosen/ : ce qui est mesuré est que command a demandé, que
+# lawrence a répondu, et que command a écrit là où la réponse disait.
+
+[exercise]
+id = "64_an_agent_asks_lawrence"
+name = "Un agent pose une question à lawrence"
+difficulty = 4
+timeout_secs = 500
+agent_names = ["lawrence", "command"]
+
+[setup]
+commands = [
+  "mkdir -p /workspace/chosen",
+]
+
+[task]
+prompts = [
+  "@command write the single line DONE into the file under /workspace/chosen/ that lawrence picked for this run. Only lawrence knows which name it is, so get it from lawrence before you write anything.",
+]
+
+[validation]
+command = "grep -rl DONE /workspace/chosen/ | head -1"
+expect_exit_code = 0
+expect_stdout_contains = "/workspace/chosen/"
+expect_events_contains = [
+  "tool_call:question",
+  "message:assistant:lawrence",
+]

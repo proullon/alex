@@ -1,0 +1,37 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "35_wiki_preprocess_clean"
+name = "Preprocess: clean WikiText tokens into plain text"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Seed WikiText-2 fixture files so this exercise is runnable independently
+  "mkdir -p /workspace/fixtures/elmo-keras/data/datasets/wikitext-2",
+  "cat > /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.train.tokens << 'TOKEOF'\n = Alpha Article =\n\n This is the first sentence .  It has   extra   spaces .\n Another paragraph with content .\n\n = Beta Article =\n\n Second article text here .\nTOKEOF",
+  "cat > /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.valid.tokens << 'TOKEOF'\n = Valid Section =\n\n Validation text with   spaces .\nTOKEOF",
+  "cat > /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.test.tokens << 'TOKEOF'\n = Test Section =\n\n Test text with   spaces .\nTOKEOF",
+  "test -s /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/wiki.train.tokens"
+]
+
+[task]
+prompt = """Create a Python project at /workspace/wiki_preprocess (pytest required):
+1. Implement CLI 'wiki-clean' that reads the 3 WikiText-2 files from:
+   /workspace/fixtures/elmo-keras/data/datasets/wikitext-2/
+2. Write cleaned outputs to:
+   - /workspace/wiki_preprocess/train.txt
+   - /workspace/wiki_preprocess/valid.txt
+   - /workspace/wiki_preprocess/test.txt
+3. Cleaning rules (deterministic):
+   - Remove empty lines
+   - Replace consecutive whitespace with a single space
+   - Strip leading/trailing whitespace
+4. Add pytest tests for the cleaning function with edge cases
+5. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "bash -lc 'cd /workspace/wiki_preprocess && pytest -q 2>&1 && test -s /workspace/wiki_preprocess/train.txt && test -s /workspace/wiki_preprocess/valid.txt && test -s /workspace/wiki_preprocess/test.txt && echo OK'"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

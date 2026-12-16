@@ -1,0 +1,20 @@
+[exercise]
+id = "14_specification"
+name = "Write technical specification from idea"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = """I have an idea for a tool: a command-line bookmark manager where you can save URLs with tags, search by tag, and export bookmarks to HTML format.
+
+Write a detailed technical specification at /workspace/spec.md. The document must include these sections:
+- '## Overview' — what the tool does, in a few sentences
+- '## Features' — a list of features
+- '## CLI Interface' — exact command-line examples (add, list, search, export subcommands)
+- '## Data Storage' — how and where bookmarks are stored
+- '## Error Handling' — how errors are reported to the user"""
+
+[validation]
+command = "cat /workspace/spec.md"
+expect_exit_code = 0
+expect_stdout_regex = "##\\s+(?:\\d+\\.\\s+)?Overview[\\s\\S]*##\\s+(?:\\d+\\.\\s+)?Features[\\s\\S]*##\\s+(?:\\d+\\.\\s+)?CLI Interface[\\s\\S]*##\\s+(?:\\d+\\.\\s+)?Data Storage[\\s\\S]*##\\s+(?:\\d+\\.\\s+)?Error Handling"

@@ -1,0 +1,77 @@
+# EXAMPLE. Copy to config/ssh.toml and declare your own machines.
+#
+# The machines `ssh_exec` can reach, and the commands each one exposes.
+#
+# Installed with `make install-ssh-config`, re-read on every tool call.
+#
+# ⚠️ THIS FILE IS THE SECURITY BOUNDARY. Everything else about the tool is
+# narrow by construction -- the model picks a command by name, supplies at most
+# one validated and quoted argument, and can never pass a command line. What it
+# cannot do is judge whether a declared command is safe. `argv = ["systemctl",
+# "restart"]` would be a write and nothing in the code would stop it.
+#
+# So: declare readers only. Every command below reports and changes nothing.
+# Adding one is a decision about what an agent may do to a 24/7 server, and it
+# belongs to whoever edits this file.
+#
+# `takes_argument` defaults to false. A command that omits it accepts no
+# argument at all, which is the narrow reading on purpose -- a forgotten field
+# must never widen what a command can do.
+#
+# ⚠️ The key is under /var/lib/alex/ssh-exec and NOT /var/lib/alex/ssh. The
+# latter is copied wholesale into every agent container by agent/src/docker.rs
+# (`docker cp /var/lib/alex/ssh/.`), so a key there is held by every agent that
+# has a shell -- and `ssh alex@server.lan <anything>` would bypass this whole
+# file. `vet_key_path` refuses such a path on every call, so moving it back
+# breaks the tool loudly instead of quietly widening it.
+#
+# The account on the far side is a DEDICATED `alex` user, not your own: what
+# the key can do is bounded on the remote machine too, where this tool has no
+# say. Create it there with its own authorized_keys entry, and give it nothing
+# else. The key path is explicit because the daemon's account has no usable
+# home -- `useradd --no-create-home` plus `ProtectHome=true` -- so ssh's
+# default `~/.ssh/id_*` does not exist for it.
+
+# server: an always-on machine. Declare one [[hosts]] block per machine.
+[[hosts]]
+name = "server"
+hostname = "server.lan"
+user = "alex"
+key = "/var/lib/alex/ssh-exec/id_alex"
+description = "the always-on server: forge, database, reverse proxy"
+
+[[hosts.commands]]
+name = "uptime"
+argv = ["uptime"]
+description = "load average and how long it has been up"
+
+[[hosts.commands]]
+name = "failed_units"
+argv = ["systemctl", "--failed", "--no-legend", "--plain", "--no-pager"]
+description = "every unit in a failed state -- the one that answers 'is anything broken'"
+
+[[hosts.commands]]
+name = "service_status"
+argv = ["systemctl", "is-active"]
+takes_argument = true
+description = "whether one unit is active, by name. Exits non-zero when it is not, which IS the answer"
+
+# Reading a remote journal needs the remote `alex` account to be in
+# systemd-journal over there, the same prerequisite the local `logs` tool has.
+# -n is fixed rather than caller-chosen because only one argument is allowed
+# and the unit name is the one worth spending it on.
+[[hosts.commands]]
+name = "unit_log"
+argv = ["journalctl", "-n", "50", "--no-pager", "--output", "short-iso", "-u"]
+takes_argument = true
+description = "the last 50 journal lines of one unit, by name"
+
+[[hosts.commands]]
+name = "disk_free"
+argv = ["df", "-h", "--output=source,size,used,avail,pcent,target", "-x", "tmpfs", "-x", "devtmpfs"]
+description = "disk usage per filesystem"
+
+[[hosts.commands]]
+name = "memory"
+argv = ["free", "-h"]
+description = "memory and swap in use"

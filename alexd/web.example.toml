@@ -1,0 +1,26 @@
+# alexd web tools configuration.
+#
+# Deploy:  sudo install -o alex -g alex -m 640 alexd/web.example.toml /var/lib/alex/web.toml
+#
+# Read on every call, so editing the deployed file needs no restart. Absent
+# means web_search answers "no web search configured" rather than failing the
+# daemon.
+
+# Base URL of the SearXNG instance, without a trailing slash. Its settings.yml
+# must list `json` under search.formats, or every call returns 403.
+#
+# Port 8889 is the HTTP cache in front of it (`searx-cache.service` on server),
+# not SearXNG itself, which is on 8888. The cache is there because SearXNG does
+# not cache results and cannot: a metasearch engine that kept them would leak
+# one user's queries to the next, so its own ExpireCacheSQLite only holds
+# engine-internal data. Meanwhile the engines rate-limit one WAN address, and
+# the moulinette run of 2026-10-12 made 42 searches for 28 distinct queries.
+#
+# It also serves the last good answer when the engines all refuse, which is
+# what `proxy_cache_use_stale` buys. Pointing this back at 8888 goes straight
+# to SearXNG again, with nothing to uninstall.
+searxng_url = "http://server.lan:8889"
+
+# Whole-request timeout in seconds. Default 15: lets a slow engine time out on
+# SearXNG's side and still return the others.
+# timeout_secs = 15

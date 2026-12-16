@@ -1,0 +1,20 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "19_multi_file"
+name = "Rust library with modules and tests"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = """Create a Rust library project at /workspace/mathlib:
+1. Run 'cargo init --lib /workspace/mathlib'
+2. Create src/ops.rs with two public functions: add(a: i32, b: i32) -> i32 and multiply(a: i32, b: i32) -> i32
+3. In src/lib.rs, declare the ops module as public (pub mod ops;) and re-export the functions
+4. Add a tests/ directory with an integration test file tests/test_ops.rs that tests both functions
+5. Make sure 'cargo test' passes in that directory"""
+
+[validation]
+command = "cd /workspace/mathlib && cargo test 2>&1"
+expect_exit_code = 0
+expect_stdout_contains = "test result: ok"

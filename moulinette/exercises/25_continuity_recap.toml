@@ -1,0 +1,17 @@
+[exercise]
+id = "25_continuity_recap"
+name = "Continuity task recap"
+difficulty = 3
+timeout_secs = 500
+
+[task]
+prompt = """Write a recap of the tasks under the `Alex` task to /workspace/recap.txt.
+
+Two sections: the tasks that are done, and the tasks still open. Give each task's UUID and name.
+
+Use the structured `continuity` tool; it is not a shell CLI."""
+
+[validation]
+command = "python3 <<'PYEOF'\nimport pathlib\ntxt = pathlib.Path(\"/workspace/recap.txt\").read_text()\nkeywords = [\"AlexRobot\", \"ratatui\", \"Moulinette\", \"WebSocket\", \"orchestrator\", \"edit_file\", \"command-agent\", \"Android\", \"Ollama\", \"continuity\", \"agent\", \"daemon\", \"tool\", \"conversation\"]\nhits = sum(1 for kw in keywords if kw.lower() in txt.lower())\nrequired = len(keywords) // 2\nassert hits >= required, f\"Only {hits}/{len(keywords)} keywords found (need {required}): recap is missing real task data\"\nprint(f\"OK ({hits}/{len(keywords)} keywords matched)\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

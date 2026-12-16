@@ -1,0 +1,33 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "33_wiki_manifest_repro"
+name = "Reproducible pipeline manifest + checksums"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Seed input files so this exercise is runnable independently
+  "mkdir -p /workspace/wiki_minidump /workspace/wiki_extract",
+  "cat > /workspace/wiki_minidump/dump.xml << 'XMLEOF'\n<mediawiki><page><title>Alpha</title><revision><text>Alpha article body.</text></revision></page></mediawiki>\nXMLEOF",
+  "cat > /workspace/wiki_extract/out.jsonl << 'JSONLEOF'\n{\"title\":\"Alpha\",\"text\":\"Alpha article body.\"}\nJSONLEOF",
+  "cat > /workspace/wiki_extract/chunks.jsonl << 'JSONLEOF'\n{\"title\":\"Alpha\",\"chunk_id\":0,\"text\":\"Alpha article body.\"}\nJSONLEOF",
+  "test -s /workspace/wiki_minidump/dump.xml && test -s /workspace/wiki_extract/out.jsonl && test -s /workspace/wiki_extract/chunks.jsonl"
+]
+
+[task]
+prompt = """Create a reproducibility manifest at /workspace/wiki_pipeline/manifest.json:
+1. The manifest must be a JSON object with a 'files' key containing a dict mapping absolute file paths to their SHA256 hex digests:
+   - /workspace/wiki_minidump/dump.xml
+   - /workspace/wiki_extract/out.jsonl
+   - /workspace/wiki_extract/chunks.jsonl
+   Example: {"files": {"/workspace/wiki_minidump/dump.xml": "abc123..."}, ...}
+2. Include a 'created_at' ISO timestamp and a 'pipeline_version' string
+3. Provide CLI 'wiki-manifest' that writes/updates the manifest deterministically (checksums must match actual files)
+4. Do not print file contents"""
+
+[validation]
+command = "python3 <<'PYEOF'\nimport json, hashlib, pathlib\nm = json.load(open(\"/workspace/wiki_pipeline/manifest.json\"))\nassert \"files\" in m\ndef sha(p): return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()\nassert m[\"files\"][\"/workspace/wiki_minidump/dump.xml\"] == sha(\"/workspace/wiki_minidump/dump.xml\")\nassert m[\"files\"][\"/workspace/wiki_extract/out.jsonl\"] == sha(\"/workspace/wiki_extract/out.jsonl\")\nassert m[\"files\"][\"/workspace/wiki_extract/chunks.jsonl\"] == sha(\"/workspace/wiki_extract/chunks.jsonl\")\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

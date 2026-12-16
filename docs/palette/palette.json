@@ -1,0 +1,341 @@
+{
+  "dark_scheme": "bench",
+  "default_scheme": "bench",
+  "name": "alex",
+  "roles": [
+    "bg",
+    "surface",
+    "text",
+    "text_muted",
+    "outline",
+    "accent",
+    "accent_alt",
+    "ok",
+    "warn",
+    "error",
+    "info",
+    "link"
+  ],
+  "schemes": {
+    "bench": {
+      "accent": {
+        "color": "lamp",
+        "hex": "#f9b64f",
+        "oklch": {
+          "c": 0.14,
+          "h": 75.0,
+          "l": 0.82
+        }
+      },
+      "accent_alt": {
+        "color": "filament",
+        "hex": "#c77434",
+        "oklch": {
+          "c": 0.13,
+          "h": 55.0,
+          "l": 0.64
+        }
+      },
+      "bg": {
+        "color": "bench",
+        "hex": "#19212e",
+        "oklch": {
+          "c": 0.028,
+          "h": 262.0,
+          "l": 0.245
+        }
+      },
+      "error": {
+        "color": "rust",
+        "hex": "#d15c56",
+        "oklch": {
+          "c": 0.15,
+          "h": 25.0,
+          "l": 0.62
+        }
+      },
+      "info": {
+        "color": "steel",
+        "hex": "#7cc2e4",
+        "oklch": {
+          "c": 0.085,
+          "h": 230.0,
+          "l": 0.78
+        }
+      },
+      "link": {
+        "color": "steel",
+        "hex": "#7cc2e4",
+        "oklch": {
+          "c": 0.085,
+          "h": 230.0,
+          "l": 0.78
+        }
+      },
+      "ok": {
+        "color": "sage",
+        "hex": "#60b474",
+        "oklch": {
+          "c": 0.125,
+          "h": 150.0,
+          "l": 0.7
+        }
+      },
+      "outline": {
+        "color": "came",
+        "hex": "#10151e",
+        "oklch": {
+          "c": 0.02,
+          "h": 265.0,
+          "l": 0.195
+        }
+      },
+      "series": [
+        {
+          "hex": "#ef9494",
+          "oklch": {
+            "c": 0.11,
+            "h": 20.0,
+            "l": 0.76
+          }
+        },
+        {
+          "hex": "#ccae59",
+          "oklch": {
+            "c": 0.11,
+            "h": 90.0,
+            "l": 0.76
+          }
+        },
+        {
+          "hex": "#74c692",
+          "oklch": {
+            "c": 0.11,
+            "h": 155.0,
+            "l": 0.76
+          }
+        },
+        {
+          "hex": "#4dc3dd",
+          "oklch": {
+            "c": 0.11,
+            "h": 215.0,
+            "l": 0.76
+          }
+        },
+        {
+          "hex": "#aaa7f4",
+          "oklch": {
+            "c": 0.11,
+            "h": 285.0,
+            "l": 0.76
+          }
+        },
+        {
+          "hex": "#e095c7",
+          "oklch": {
+            "c": 0.11,
+            "h": 340.0,
+            "l": 0.76
+          }
+        }
+      ],
+      "surface": {
+        "color": "pitch",
+        "hex": "#0b0f19",
+        "oklch": {
+          "c": 0.022,
+          "h": 265.0,
+          "l": 0.17
+        }
+      },
+      "text": {
+        "color": "chalk",
+        "hex": "#e2e9f0",
+        "oklch": {
+          "c": 0.012,
+          "h": 250.0,
+          "l": 0.93
+        }
+      },
+      "text_muted": {
+        "color": "graphite",
+        "hex": "#8f99a6",
+        "oklch": {
+          "c": 0.022,
+          "h": 255.0,
+          "l": 0.68
+        }
+      },
+      "warn": {
+        "color": "amber",
+        "hex": "#f5cb70",
+        "oklch": {
+          "c": 0.12,
+          "h": 85.0,
+          "l": 0.86
+        }
+      }
+    },
+    "noon": {
+      "accent": {
+        "color": "filament",
+        "hex": "#c77434",
+        "oklch": {
+          "c": 0.13,
+          "h": 55.0,
+          "l": 0.64
+        }
+      },
+      "accent_alt": {
+        "color": "lamp",
+        "hex": "#f9b64f",
+        "oklch": {
+          "c": 0.14,
+          "h": 75.0,
+          "l": 0.82
+        }
+      },
+      "bg": {
+        "color": "parchment",
+        "hex": "#f6f3eb",
+        "oklch": {
+          "c": 0.012,
+          "h": 90.0,
+          "l": 0.965
+        }
+      },
+      "error": {
+        "color": "rust",
+        "hex": "#d15c56",
+        "oklch": {
+          "c": 0.15,
+          "h": 25.0,
+          "l": 0.62
+        }
+      },
+      "info": {
+        "color": "steel",
+        "hex": "#7cc2e4",
+        "oklch": {
+          "c": 0.085,
+          "h": 230.0,
+          "l": 0.78
+        }
+      },
+      "link": {
+        "color": "harbor",
+        "hex": "#00638a",
+        "oklch": {
+          "c": 0.1,
+          "h": 235.0,
+          "l": 0.47
+        }
+      },
+      "ok": {
+        "color": "sage",
+        "hex": "#60b474",
+        "oklch": {
+          "c": 0.125,
+          "h": 150.0,
+          "l": 0.7
+        }
+      },
+      "outline": {
+        "color": "came",
+        "hex": "#10151e",
+        "oklch": {
+          "c": 0.02,
+          "h": 265.0,
+          "l": 0.195
+        }
+      },
+      "series": [
+        {
+          "hex": "#995556",
+          "oklch": {
+            "c": 0.09,
+            "h": 20.0,
+            "l": 0.53
+          }
+        },
+        {
+          "hex": "#806925",
+          "oklch": {
+            "c": 0.09,
+            "h": 90.0,
+            "l": 0.53
+          }
+        },
+        {
+          "hex": "#3c7b54",
+          "oklch": {
+            "c": 0.09,
+            "h": 155.0,
+            "l": 0.53
+          }
+        },
+        {
+          "hex": "#10798c",
+          "oklch": {
+            "c": 0.09,
+            "h": 215.0,
+            "l": 0.53
+          }
+        },
+        {
+          "hex": "#67649e",
+          "oklch": {
+            "c": 0.09,
+            "h": 285.0,
+            "l": 0.53
+          }
+        },
+        {
+          "hex": "#8e567c",
+          "oklch": {
+            "c": 0.09,
+            "h": 340.0,
+            "l": 0.53
+          }
+        }
+      ],
+      "surface": {
+        "color": "chalk",
+        "hex": "#e2e9f0",
+        "oklch": {
+          "c": 0.012,
+          "h": 250.0,
+          "l": 0.93
+        }
+      },
+      "text": {
+        "color": "pitch",
+        "hex": "#0b0f19",
+        "oklch": {
+          "c": 0.022,
+          "h": 265.0,
+          "l": 0.17
+        }
+      },
+      "text_muted": {
+        "color": "slate",
+        "hex": "#2e3643",
+        "oklch": {
+          "c": 0.026,
+          "h": 262.0,
+          "l": 0.33
+        }
+      },
+      "warn": {
+        "color": "amber",
+        "hex": "#f5cb70",
+        "oklch": {
+          "c": 0.12,
+          "h": 85.0,
+          "l": 0.86
+        }
+      }
+    }
+  }
+}

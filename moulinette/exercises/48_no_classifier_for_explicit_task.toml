@@ -1,0 +1,30 @@
+# ⚠️ CE QUE CET EXERCICE MESURE A CHANGÉ. Le classifieur d'intention a été
+# retiré en v44 : la gate, qui reçoit le rôle ET les outils de l'agent, posait
+# déjà la même question en la connaissant. Il n'y a donc plus de « classifier
+# overhead » à sauter — `classification:delegate=true` est désormais émis pour
+# toute tâche avec `ran: false`, et cette assertion passe sans rien prouver.
+#
+# Ce qui reste vérifié, et qui vaut encore : une tâche de fichier directe va au
+# bout sans réveiller le planner, et le fichier porte le bon contenu à la fin.
+# Le nom du fichier est conservé parce qu'un identifiant qui change fait mentir
+# tout ce qui le cite — voir la même règle dans le persona de raymond.
+
+[exercise]
+id = "48_no_classifier_for_explicit_task"
+name = "Direct routing skips classifier overhead"
+difficulty = 2
+timeout_secs = 300
+
+[setup]
+commands = [
+  "printf 'old\\n' > /workspace/target.txt"
+]
+
+[task]
+prompt = "Edit /workspace/target.txt and replace its content with exactly DIRECT_OK."
+
+[validation]
+command = "test \"$(cat /workspace/target.txt)\" = DIRECT_OK"
+expect_exit_code = 0
+expect_events_contains = ["classification:delegate=true"]
+expect_events_absent = ["planner_start", "planner_classification"]

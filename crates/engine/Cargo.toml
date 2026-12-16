@@ -1,0 +1,30 @@
+[package]
+name = "engine"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[dependencies]
+api = { path = "../api" }
+store = { path = "../store" }
+llm = { path = "../llm" }
+container = { path = "../container" }
+continuity = { path = "../continuity" }
+tools = { path = "../tools" }
+# Only for `StatusCode`, which a few engine functions still return as their
+# error. A domain error type is the follow-up; axum stays out either way.
+http = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "charset", "http2"] }
+tracing = "0.1"
+anyhow = "1"
+prometheus = { version = "0.14.0", default-features = false }
+similar = "2.7.0"
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "macros"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,8 @@
+[package]
+name = "continuity"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[dev-dependencies]
+tempfile = "3"

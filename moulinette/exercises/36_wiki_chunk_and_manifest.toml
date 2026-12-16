@@ -1,0 +1,34 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "36_wiki_chunk_and_manifest"
+name = "Chunk corpus + write reproducible manifest"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Seed cleaned text files so this exercise is runnable independently
+  "mkdir -p /workspace/wiki_preprocess",
+  "cat > /workspace/wiki_preprocess/train.txt << 'TXTEOF'\n= Alpha Article =\nThis is the first sentence. It has extra spaces.\nAnother paragraph with content.\n= Beta Article =\nSecond article text here. More words to make the text long enough for chunking to produce multiple chunks with overlap. The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump. The five boxing wizards jump quickly at dawn.\nTXTEOF",
+  "cat > /workspace/wiki_preprocess/valid.txt << 'TXTEOF'\n= Valid Section =\nValidation text with spaces.\nTXTEOF",
+  "cat > /workspace/wiki_preprocess/test.txt << 'TXTEOF'\n= Test Section =\nTest text with spaces.\nTXTEOF",
+  "test -s /workspace/wiki_preprocess/train.txt"
+]
+
+[task]
+prompt = """Extend /workspace/wiki_preprocess:
+1. Implement CLI 'wiki-chunk' that reads train.txt and produces /workspace/wiki_preprocess/train.chunks.jsonl
+2. Each JSONL line: {id, text}, where text is a chunk of ~400 characters with 80 characters overlap
+3. Implement CLI 'wiki-manifest' that writes /workspace/wiki_preprocess/manifest.json containing:
+   - sha256 of train.txt, valid.txt, test.txt, train.chunks.jsonl
+   - parameters used (chunk_size, overlap)
+4. Add pytest tests:
+   - chunking overlap correctness on a controlled sample
+   - manifest sha256 matches actual files
+5. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "cd /workspace/wiki_preprocess && pytest -q 2>&1 && test -s /workspace/wiki_preprocess/train.chunks.jsonl && python3 <<'PYEOF'\nimport json\nm = json.load(open(\"/workspace/wiki_preprocess/manifest.json\"))\nassert \"files\" in m and \"params\" in m\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

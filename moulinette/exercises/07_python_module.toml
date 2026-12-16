@@ -1,0 +1,17 @@
+[exercise]
+id = "07_python_module"
+name = "Single Python module"
+difficulty = 1
+timeout_secs = 500
+
+[task]
+prompt = """Create a Python file at /workspace/mathlib.py with two functions:
+- add(a, b) that returns a + b
+- multiply(a, b) that returns a * b
+
+Verify it works by running: python3 -c "from mathlib import add, multiply; print(add(2,3)); print(multiply(4,5))" from /workspace"""
+
+[validation]
+command = "cd /workspace && python3 -c \"from mathlib import add, multiply; print(add(2,3)); print(multiply(4,5))\""
+expect_exit_code = 0
+expect_stdout_contains_all = ["5", "20"]

@@ -1,0 +1,18 @@
+[exercise]
+id = "05_python_package"
+name = "Python package structure"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = """Create a Python package at /workspace/pkg/ with proper package structure:
+1. /workspace/pkg/__init__.py (can be empty)
+2. /workspace/pkg/greet.py — a module with a function hello(name) that returns 'Hello, <name>!'
+
+Verify the package works by running from /workspace:
+python3 -c "from pkg.greet import hello; print(hello('world'))" """
+
+[validation]
+command = "cd /workspace && python3 -c \"from pkg.greet import hello; print(hello('world'))\""
+expect_exit_code = 0
+expect_stdout_contains = "Hello, world!"

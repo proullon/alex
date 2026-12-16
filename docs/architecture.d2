@@ -1,0 +1,101 @@
+# Le flux d'un message, des clients jusqu'aux GPU.
+#
+# Rendu en SVG par `make diagram`, encastré dans docs/presentation.html.
+# Le thème vient de tessera : importé plutôt que recopié, donc une couleur
+# changée dans alex.yaml atteint ce diagramme comme elle atteint le terminal.
+#
+# Les deux fills ci-dessous sont les seules valeurs reprises à la main. d2
+# colore ses conteneurs depuis la série B du thème, où tessera a mis l'accent —
+# juste pour un bouton, illisible pour un cadre qui occupe un quart de l'image.
+...@palette/tessera
+
+vars: {
+  surface: "#0b0f19"
+  ground: "#19212e"
+}
+
+classes: {
+  group: {
+    style: {
+      stroke-width: 3
+      shadow: false
+      fill: ${ground}
+      font-size: 30
+    }
+  }
+  box: {
+    style: {
+      stroke-width: 2
+      shadow: false
+      fill: ${surface}
+      font-size: 22
+    }
+  }
+  daemonside: {
+    style: {
+      stroke-width: 2
+      shadow: false
+      fill: "#60b474"
+      font-color: "#0b0f19"
+      font-size: 22
+    }
+  }
+}
+
+direction: down
+
+clients: Clients {
+  class: group
+  cli: alex\nCLI + TUI { class: box }
+  phone: alexk\nAndroid { class: box }
+  nvim: plugin\nNeovim { class: box }
+}
+
+conv: La conversation {
+  class: group
+  state: participants · curseurs de lecture\nhistorique SQLite · une image { class: box }
+  runner: Runner\npose le message, puis des rounds\njusqu'à ce que plus rien ne soit non-lu { class: box }
+  gate: Gate\n« vu ton rôle et tes outils,\ndois-tu répondre ? » { class: box }
+}
+
+agents: Les agents du round {
+  class: group
+  command: command\nles 8 outils de code { class: box }
+  archiviste: archiviste\n3 outils vault { class: box }
+  continuity: continuity\n1 outil planning { class: box }
+  prose: literary · writer\ncompanion · alex\naucun outil { class: box }
+}
+
+tools: Les outils {
+  class: group
+  daemonside: Dans le daemon\nvault_* · continuity { class: daemonside }
+  containerside: Dans le conteneur\nrun_command · read_file\nedit_file · find_block … { class: box }
+}
+
+container: Le conteneur {
+  class: group
+  note: un par conversation,\npas par agent { class: box }
+  workspace: /workspace\nles livrables, ce qui est vérifié { class: box }
+  scratch: /alex\nle brouillon, jamais confondu\navec une sortie { class: box }
+}
+
+# Les machines sont numérotées, pas nommées : ce diagramme part dans une page
+# publique, et le nom d'un poste sur un réseau domestique n'apprend rien au
+# lecteur tout en disant quelque chose sur celui qui l'héberge. Les tailles de
+# VRAM restent, elles : c'est ce qui explique le placement.
+pool: L'inférence, répartie {
+  class: group
+  rule: les poids barrent,\nl'empreinte classe { class: box }
+  pc1: PC1 · 16 Go { class: box }
+  pc2: PC2 · 6 Go { class: box }
+  pc3: PC3 · 4 Go { class: box }
+}
+
+clients -> conv.state: un message, sans attendre {style.stroke: "#f9b64f"; style.stroke-width: 3; style.font-size: 22}
+conv.state -> conv.runner: les non-lus {style.font-size: 22}
+conv.runner -> conv.gate: qui a quelque chose à dire ? {style.font-size: 22}
+conv.gate -> agents: le round, en parallèle {style.stroke: "#f9b64f"; style.stroke-width: 3; style.font-size: 22}
+agents -> tools: appelle {style.font-size: 22}
+tools.containerside -> container: exec {style.font-size: 22}
+agents -> pool: inférence {style.stroke: "#7cc2e4"; style.stroke-width: 3; style.font-size: 22}
+conv.runner -> clients: SSE, chaque réponse dès qu'elle tombe {style.stroke: "#60b474"; style.stroke-width: 3; style.font-size: 22}

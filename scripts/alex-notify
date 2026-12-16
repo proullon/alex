@@ -1,0 +1,37 @@
+#!/bin/sh
+#
+# alex-notify -- relay alexd conversation events to desktop notifications.
+#
+# alexd cannot raise a notification itself: it runs as the alex user under
+# ProtectHome=true, and the session bus it would need is /run/user/1000/bus,
+# mode 0700 and owned by the desktop user. Instead alexd writes one
+# tab-separated NOTIFY line per assistant reply to its journal, and this script
+# -- running as the desktop user, inside the graphical session -- turns those
+# lines into notify-send calls. No permission is granted in either direction;
+# the journal is already readable here.
+#
+# See crates/store/src/notify.rs::emit_desktop_event for the emitting side and
+# the format.
+#
+# Urgency is passed straight through. It carries all the weight: the mako config
+# sets ignore-timeout=1, so any expiry a sender asks for is discarded, and
+# urgency is the only lever that makes a notification persist. alexd emits
+# `normal` for every reply today.
+
+set -u
+
+TAB=$(printf '\t')
+
+# -n 0 starts at the tail. Without it, every restart would replay the journal as
+# a burst of stale replies -- and alexd's journal holds days of them.
+journalctl -u alexd -o cat -f -n 0 |
+while IFS="$TAB" read -r kind urgency title body; do
+	# alexd logs far more than events. Everything that is not a NOTIFY line --
+	# tracing output, warnings, the startup banner -- lands here and is dropped.
+	[ "$kind" = "NOTIFY" ] || continue
+
+	# A failed notification must never kill the relay. mako is started by sway's
+	# exec_always rather than by systemd, so at login there is a window where the
+	# bus is up but nothing is listening on it yet.
+	notify-send -a alex -u "$urgency" "$title" "$body" || true
+done

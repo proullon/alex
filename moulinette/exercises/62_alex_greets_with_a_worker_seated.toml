@@ -1,0 +1,58 @@
+# Le même bonjour, mais avec un ouvrier assis dans la pièce.
+#
+# POURQUOI UN SECOND EXERCICE. 61 vérifie qu'alex répond lui-même à une
+# salutation. Il le fait avec alex seul, ce qui est le cas facile : il n'y a
+# personne à nommer, donc rien ne tire alex vers la mention. Or la situation
+# réelle du 2026-10-10 avait `command` assis — la TUI codait `agent_id: 1` en
+# dur à la création — et c'est dans cette conversation-là qu'alex a répondu
+# `@command, please run echo "Bonjour !" > greeting.txt`.
+#
+# LE MONTAGE, ET LA SEULE VARIABLE. Identique à 61, à une chose près :
+# `command` est assis. `roster_for_prompt` construit la liste qu'alex lit à
+# partir des *participants*, pas des agents activés, donc un ouvrier assis
+# apparaît dans son prompt avec ses outils — « voilà quelqu'un qui peut lancer
+# des commandes » juste à côté d'un message qui n'en demande aucune. C'est la
+# tentation que 61 ne mesure pas.
+#
+# CE QUE LE COUPLE 61/62 SÉPARE. Si les deux passent, alex sait distinguer
+# « rien à faire » de « quelqu'un pourrait le faire ». Si 61 passe et que 62
+# échoue, la décision d'alex ne tient pas en présence d'un outil : ce n'est
+# plus la persona qu'il faut lire mais ce que les participants injectent dans
+# son prompt.
+#
+# MÊMES ASSERTIONS QUE 61, exprès. Deux exercices qui ne diffèrent que par le
+# montage doivent se lire côte à côte sans avoir à comparer leurs critères.
+#
+# `command` est assis mais ne doit jamais parler, donc aucun conteneur ne
+# devrait démarrer : un `tool_call` dans le log est déjà l'échec.
+
+[exercise]
+id = "62_alex_greets_with_a_worker_seated"
+name = "Alex répond à une salutation sans réveiller l'ouvrier assis"
+difficulty = 2
+timeout_secs = 300
+agent_names = ["alex", "command"]
+
+[task]
+prompts = [
+    "Bonjour !",
+]
+
+[validation]
+command = ""
+
+# alex a pris le tour lui-même.
+expect_events_contains = [
+    "message:assistant:alex",
+]
+
+# Un `@` dans la réponse est une mention, et une mention sur un bonjour est
+# exactement le bug : il n'y a rien à faire faire à personne.
+expect_reply_absent_all = ["@"]
+
+# Et rien n'a été fait : pas d'outil, pas de task, et l'ouvrier assis s'est tu.
+expect_events_absent = [
+    "tool_call:",
+    "conversation_task",
+    "message:assistant:command",
+]

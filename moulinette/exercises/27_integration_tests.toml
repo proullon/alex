@@ -1,0 +1,31 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "27_integration_tests"
+name = "Write integration tests for Rust CLI"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  "cargo init /workspace/wordfreq",
+  "cat > /workspace/wordfreq/src/main.rs << 'RSEOF'\nuse std::collections::HashMap;\nuse std::io::{self, Read};\n\nfn count_words(text: &str) -> Vec<(String, usize)> {\n    let mut counts: HashMap<String, usize> = HashMap::new();\n    for word in text.split_whitespace() {\n        let word = word.to_lowercase();\n        *counts.entry(word).or_insert(0) += 1;\n    }\n    let mut sorted: Vec<_> = counts.into_iter().collect();\n    sorted.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));\n    sorted\n}\n\nfn main() {\n    let mut input = String::new();\n    io::stdin().read_to_string(&mut input).expect(\"Failed to read stdin\");\n\n    let args: Vec<String> = std::env::args().collect();\n    let top_n: usize = if args.len() > 1 {\n        args[1].parse().unwrap_or(10)\n    } else {\n        10\n    };\n\n    let counts = count_words(&input);\n    for (word, count) in counts.iter().take(top_n) {\n        println!(\"{count:>4} {word}\");\n    }\n}\nRSEOF",
+  "cd /workspace/wordfreq && cargo build 2>&1"
+]
+
+[task]
+prompt = """The Rust project at /workspace/wordfreq reads text from stdin and prints word frequencies, sorted by count (descending). It takes an optional argument for the top-N limit (default 10).
+
+Read src/main.rs to understand how it works. Then write integration tests in tests/cli_test.rs that test:
+1. Basic word counting (pipe in a simple string, check output)
+2. Words are sorted by frequency (most common first)
+3. The top-N argument limits output
+4. Case insensitivity (Hello and hello count as one word)
+5. Empty input produces no output
+
+Use std::process::Command to invoke the built binary. Run 'cargo test' and make sure all tests pass."""
+
+[validation]
+command = "cd /workspace/wordfreq && cargo test 2>&1"
+expect_exit_code = 0
+expect_stdout_contains = "test result: ok"

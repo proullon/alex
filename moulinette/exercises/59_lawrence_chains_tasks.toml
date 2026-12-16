@@ -1,0 +1,42 @@
+# Lawrence pose un plan ordonné et laisse le convoyeur le dérouler.
+#
+# POURQUOI CET EXERCICE. Le convoyeur de tasks (v85, 0.28.1) est construit et
+# testé unitairement : une task qui attend n'est pas annoncée à son agent, et
+# la fermeture d'une task réveille celles qu'elle débloque. Rien ne disait si
+# ça tient sur une vraie chaîne, avec un modèle qui décide.
+#
+# LE MONTAGE. Deux étapes dont la seconde ne peut pas réussir avant la
+# première : écrire un fichier, puis y ajouter une ligne. Si les deux agents
+# sont réveillés ensemble — ce que faisait l'ancien `wake_assignee` —
+# l'ajout part sur un fichier absent et le contenu final est faux.
+#
+# C'EST LE CONTENU QUI PROUVE L'ORDRE, pas les événements. Deux lignes dans le
+# bon ordre ne peuvent pas sortir d'une exécution simultanée. Vérifier
+# seulement qu'un `conversation_task` a été appelé laisserait passer un lawrence
+# qui pose deux tasks sans lien et a de la chance.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE LE CONVOYEUR SOIT EN CAUSE. lawrence peut
+# ne pas découper du tout et confier le tout à un seul agent, qui réussirait
+# en séquence sans jamais utiliser `after`. L'exercice passerait pour une
+# mauvaise raison ; c'est pourquoi la liste d'événements exige aussi la trace
+# des deux agents.
+
+[exercise]
+id = "59_lawrence_chains_tasks"
+name = "Lawrence enchaîne deux tasks dépendantes"
+difficulty = 4
+timeout_secs = 500
+agent_names = ["lawrence"]
+
+[task]
+prompts = [
+    "Two steps, in this order, and the second cannot start before the first is done. Step one: create /workspace/chain.txt containing exactly the single line 'one'. Step two: append a second line 'two' to that same file. Put both on the conversation as tasks and let the agents do them."
+]
+
+[validation]
+command = "cat /workspace/chain.txt"
+expect_exit_code = 0
+expect_stdout_contains_all = ["one", "two"]
+expect_events_contains = [
+    "conversation_task",
+]

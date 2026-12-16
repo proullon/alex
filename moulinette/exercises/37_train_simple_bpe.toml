@@ -1,0 +1,35 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "37_train_simple_bpe"
+name = "Train a simple BPE tokenizer (pure Python)"
+difficulty = 5
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Seed training text so this exercise is runnable independently
+  "mkdir -p /workspace/wiki_preprocess",
+  "python3 -c \"\nimport random\nrandom.seed(42)\nwords = ['the','of','and','to','in','a','is','that','for','it','as','was','with','be','by','on','not','he','this','are','or','his','from','at','which','but','have','an','had','they','you','were','their','one','all','we','can','her','has','there','been','if','more','when','will','would','who','so','no','she','do','up','about','out','many','then','them','these','some','than','other','into','its','time','only','could','new','very','my','after','also','did','most','just','over','such','our','even','own','between','because','each','under','those','make','like','through','back','much','before','where','well','should','still','since','every','both','same','another','while','around','found','still','long','great','three']\nlines = []\nfor i in range(2000):\n    length = random.randint(8, 25)\n    line = ' '.join(random.choices(words, k=length))\n    lines.append(line)\nwith open('/workspace/wiki_preprocess/train.txt', 'w') as f:\n    f.write('\\n'.join(lines) + '\\n')\n\"",
+  "test -s /workspace/wiki_preprocess/train.txt"
+]
+
+[task]
+prompt = """Create a Python project at /workspace/wiki_tokenizer (pytest required):
+1. Read /workspace/wiki_preprocess/train.txt (but only first 2000 lines for speed/determinism)
+2. Implement a small pure-Python BPE trainer:
+   - learns merges up to vocab_size=2000 (or max_merges=500, whichever first)
+   - deterministic: same merges file across runs
+3. Write artifacts:
+   - /workspace/wiki_tokenizer/vocab.json
+   - /workspace/wiki_tokenizer/merges.txt
+4. Implement encode(text)->list[int] and decode(ids)->text
+5. Add pytest tests:
+   - roundtrip property on simple strings (decode(encode(x)) == x)
+   - artifacts deterministic (hash stable across two runs in same environment)
+6. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "bash -lc 'cd /workspace/wiki_tokenizer && pytest -q 2>&1 && test -s /workspace/wiki_tokenizer/vocab.json && test -s /workspace/wiki_tokenizer/merges.txt && echo OK'"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

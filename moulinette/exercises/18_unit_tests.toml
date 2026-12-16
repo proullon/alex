@@ -1,0 +1,28 @@
+model_file = "./AGENT_RUST.md"
+
+[exercise]
+id = "18_unit_tests"
+name = "Write unit tests for existing Rust code"
+difficulty = 3
+timeout_secs = 500
+
+[setup]
+commands = [
+  "cargo init --lib /workspace/textutils",
+  "cat > /workspace/textutils/src/lib.rs << 'RSEOF'\n/// Convert a string to a URL-friendly slug.\n/// Lowercase, spaces become hyphens, non-alphanumeric chars are stripped.\npub fn slugify(s: &str) -> String {\n    s.chars()\n        .map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else if c == ' ' { '-' } else { '\\0' })\n        .filter(|&c| c != '\\0')\n        .collect::<String>()\n        .replace(\"--\", \"-\")\n        .trim_matches('-')\n        .to_string()\n}\n\n/// Truncate a string to max_len characters, appending \"...\" if truncated.\npub fn truncate(s: &str, max_len: usize) -> String {\n    if s.len() <= max_len {\n        s.to_string()\n    } else if max_len <= 3 {\n        \"...\".to_string()\n    } else {\n        format!(\"{}...\", &s[..max_len - 3])\n    }\n}\n\n/// Count words in a string (split by whitespace).\npub fn word_count(s: &str) -> usize {\n    s.split_whitespace().count()\n}\n\n/// Capitalize the first letter of a string.\npub fn capitalize_first(s: &str) -> String {\n    let mut chars = s.chars();\n    match chars.next() {\n        None => String::new(),\n        Some(c) => c.to_uppercase().to_string() + chars.as_str(),\n    }\n}\nRSEOF"
+]
+
+[task]
+prompt = """The Rust library at /workspace/textutils/src/lib.rs has four text utility functions: slugify, truncate, word_count, and capitalize_first. Read the code carefully, then add a #[cfg(test)] module with unit tests directly in src/lib.rs (append it at the end of the file).
+
+You MUST write at least 2 tests per function (8+ total), covering:
+- Normal cases
+- Edge cases (empty string, single character)
+- Boundary conditions (truncate at exact length, slugify with special chars)
+
+Run 'cargo test' and verify the output shows at least 8 tests passing. If 'cargo test' shows '0 passed', your tests were not added — fix it before finishing."""
+
+[validation]
+command = "cd /workspace/textutils && cargo test 2>&1"
+expect_exit_code = 0
+expect_stdout_regex = "test result: ok\\. ([89]|[1-9]\\d+) passed"

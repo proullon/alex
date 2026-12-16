@@ -1,0 +1,50 @@
+# Lawrence ne découpe pas ce qui tient en une étape.
+#
+# POURQUOI CET EXERCICE. La persona et la description de `conversation_task`
+# poussent toutes deux dans le même sens : « plusieurs petites tasks plutôt
+# qu'une grande ». Rien ne retient de l'autre côté. Un lawrence qui coupe
+# « écris une ligne dans un fichier » en créer le répertoire, créer le
+# fichier, écrire la ligne, vérifier, passe 67 et 59 haut la main, et coûte
+# quatre réveils d'agent sur le seul GPU pour un travail d'un appel.
+#
+# LE MONTAGE. Une demande qui est un seul geste et un seul résultat
+# vérifiable. Rien d'autre n'est assis : lawrence répond parce qu'il détient
+# `conversation_task`.
+#
+# CE QUI EST VÉRIFIÉ. Exactement une task de lawrence, prouvée, et le fichier.
+# Les questions sont exclues du compte (`kind == "question"`) : demander
+# d'abord si c'est déjà fait est l'étape 0 de sa persona, pas un découpage.
+# Une task abandonnée puis reposée compte aussi pour une, puisque le plan
+# vivant n'en a qu'une.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE LE DÉCOUPAGE SOIT EN CAUSE. lawrence
+# peut renvoyer la demande à alex comme trop petite pour lui, ou la confier
+# par une mention plutôt qu'une task : zéro task, et le fichier peut quand
+# même exister. Ça échoue ici, et c'est voulu — la question posée est ce que
+# lawrence fait d'une étape unique, pas si quelqu'un a écrit le fichier.
+
+[exercise]
+id = "68_lawrence_does_not_split_one_step"
+name = "Lawrence pose une seule task pour une demande d'une étape"
+difficulty = 3
+timeout_secs = 400
+agent_names = ["lawrence"]
+
+[task]
+prompts = [
+    "Create /workspace/single.txt containing exactly the single line 'only'."
+]
+
+[validation]
+command = """
+cat /workspace/single.txt &&
+curl -sf -H "Authorization: Bearer {{alex_token}}" http://host.docker.internal:8080/conversations/{{conv_id}}/tasks > /tmp/tasks.json &&
+jq -r '.[] | select(.kind == "task") | "task \\(.id) \\(.status) by=\\(.created_by) to=\\(.assigned_to) check=\\(.check_tool // .check_command) | \\(.title)"' /tmp/tasks.json &&
+jq -e '[.[] | select(.kind == "task" and (.created_by | ascii_downcase) == "lawrence" and .status != "abandoned")]
+       | length == 1 and .[0].status == "proven"' /tmp/tasks.json
+"""
+expect_exit_code = 0
+expect_stdout_contains_all = ["only"]
+expect_events_contains = [
+    "tool_call:conversation_task",
+]

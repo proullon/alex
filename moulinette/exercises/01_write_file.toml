@@ -1,0 +1,13 @@
+[exercise]
+id = "01_write_file"
+name = "Write a file"
+difficulty = 1
+timeout_secs = 500
+
+[task]
+prompt = "Create a file at /workspace/hello.txt containing exactly the text 'Hello from moulinette'."
+
+[validation]
+command = "cat /workspace/hello.txt"
+expect_exit_code = 0
+expect_stdout_contains = "Hello from moulinette"

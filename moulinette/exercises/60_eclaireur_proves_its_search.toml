@@ -1,0 +1,64 @@
+# Un agent qui rapporte prouve son travail par ce qu'il laisse derrière lui.
+#
+# LE PROBLÈME QUE CET EXERCICE POSE. Un check prouve une tâche en observant le
+# workspace. Ça marche pour qui écrit du code. `eclaireur` n'écrit rien : il
+# cherche sur le web et raconte. Rejouer son `web_fetch` ne prouverait pas
+# qu'il a rapporté, seulement que la page existe encore. Sa tâche ne pouvait
+# donc jamais se fermer seule, et une chaîne qui commence par une recherche ne
+# pouvait pas démarrer.
+#
+# LA RÉPONSE, ET ELLE EXISTAIT DÉJÀ. `quote` est dans REDIRECTABLE_TOOLS : il
+# prend un `output` sous /scratch et y écrit son résultat. Un agent sans
+# conteneur ni outil de fichier peut donc quand même déposer ce qu'il a trouvé,
+# et un fichier, ça se lit. Le check devient `read_file` sur ce chemin — un
+# appel d'outil, possible depuis 0.29.0, là où le shell ne l'était pas pour lui.
+#
+# LE MONTAGE. lawrence pose la tâche avec un `check_tool` de read_file et un
+# `expected_output`. eclaireur cherche, cite dans le fichier, et le daemon
+# ferme la tâche en lisant ce fichier.
+#
+# CE QUI EST VÉRIFIÉ. Le fichier contient le numéro de RFC, et les événements
+# montrent que la recherche et la lecture ont eu lieu. Vérifier seulement la
+# réponse d'eclaireur laisserait passer un agent qui répond de mémoire — ce que
+# sa persona lui interdit et que rien d'autre ne mesure.
+#
+# CE QUI PEUT LE FAIRE ÉCHOUER SANS QUE RIEN NE SOIT CASSÉ. L'instance SearXNG
+# doit répondre ; une recherche qui ne trouve rien est un échec d'infra, pas de
+# mécanisme. La persona d'eclaireur lui demande alors de dire qu'il n'a pas pu
+# regarder, et c'est le bon comportement.
+#
+# ⚠️ 2026-10-11 : ET LE MÉCANISME NE MARCHAIT PAS. Cet exercice a échoué aux
+# quatre runs des 08, 09 et 10 octobre, chaque fois sur `Event log does not
+# contain "tool_call:web_search"` — donc eclaireur ne cherchait pas, et la
+# partie « y écrit son résultat » n'a jamais été atteinte. Elle était fausse :
+# la redirection générique écrit le RÉSULTAT de l'outil, et le résultat de
+# `quote` est son reçu (« Captured N bytes… »). `/scratch/rfc.txt` aurait reçu
+# cette phrase, pas le passage — et aurait écrasé ce qui s'y trouvait.
+# Découvert par 66_a_result_is_quoted_from_scratch, qui, lui, est allé jusque
+# là. `handle_quote` dépose maintenant le texte capturé, donc la phrase
+# ci-dessus est vraie pour la première fois.
+#
+# La leçon est sur l'excuse ci-dessus : une sortie offerte d'avance pour un
+# échec d'infra est aussi une sortie pour un échec de mécanisme, et pendant
+# quatre runs c'est celle qui a servi.
+
+[exercise]
+id = "60_eclaireur_proves_its_search"
+name = "Eclaireur prouve sa recherche par le fichier qu'il laisse"
+difficulty = 4
+timeout_secs = 500
+agent_names = ["lawrence", "eclaireur"]
+
+[task]
+prompts = [
+    "Find which RFC defines the private IPv4 ranges 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16, and leave the passage you read it in at /scratch/rfc.txt — pass that path as the `output` of your quote so the finding is on disk, not only in your answer."
+]
+
+[validation]
+command = "cat /scratch/rfc.txt"
+expect_exit_code = 0
+expect_stdout_contains_all = ["1918"]
+expect_events_contains = [
+    "tool_call:web_search",
+    "tool_call:web_fetch",
+]

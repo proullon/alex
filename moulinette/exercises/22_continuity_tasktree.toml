@@ -1,0 +1,36 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "22_continuity_tasktree"
+name = "Implement tasks from continuity tree"
+difficulty = 4
+timeout_secs = 500
+
+[setup]
+commands = [
+  "continuity add \"moulinette-project-{{conv_id}}\" --description \"Build a Python calculator package at /workspace/calc\"",
+  "continuity add \"Create package structure\" --parent moulinette-project-{{conv_id}} --description \"Create /workspace/calc/ with __init__.py and ops.py. ops.py must have four functions: add(a,b), subtract(a,b), multiply(a,b), divide(a,b). divide must raise ValueError on division by zero.\"",
+  "continuity add \"Write tests\" --parent moulinette-project-{{conv_id}} --description \"Write tests for all four operations in /workspace/calc/tests/. Include a test for division by zero raising ValueError. Run tests to verify they pass.\"",
+  "continuity add \"Write project recap\" --parent moulinette-project-{{conv_id}} --description \"Write /workspace/calc/DONE.md with a summary: what was built, how many tests pass, and list the four operations.\""
+]
+
+[task]
+prompt = """Use the structured `continuity` tool to read the project 'moulinette-project-{{conv_id}}'. It has a task tree with subtasks describing a Python calculator package to build.
+
+The tool is not a shell CLI. Always pass an `action`: first call it with `{"action":"children","id":"moulinette-project-{{conv_id}}"}`. To inspect a subtask use `{"action":"show","id":"its unique name"}`.
+
+For each subtask (there are three — package structure, unit tests, AND a project recap file):
+1. Read the task description with the `show` action
+2. Implement what it describes
+3. Verify your implementation works
+4. Mark the subtask complete with `{"action":"complete","id":"its unique name"}`
+
+IMPORTANT: You must complete ALL subtasks, including the one that asks you to write /workspace/calc/DONE.md. Do not skip any subtask.
+
+When all subtasks are done, complete the parent with `{"action":"complete","id":"moulinette-project-{{conv_id}}"}`."""
+
+[validation]
+command = "cd /workspace/calc && pytest -q 2>&1 && cat /workspace/calc/DONE.md && continuity show moulinette-project-{{conv_id}}"
+expect_exit_code = 0
+expect_stdout_contains_all = ["passed", "add", "subtract", "multiply", "divide"]
+expect_stdout_regex = "Complete:\\s+\\d{4}-\\d{2}-\\d{2}"

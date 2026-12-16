@@ -1,0 +1,35 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "30_wiki_stats_vocab"
+name = "Compute corpus stats + top tokens"
+difficulty = 3
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Ensure input exists (so this exercise is runnable independently)
+  # Corpus must have >= 20 unique tokens so top_20_tokens can be exactly 20
+  "mkdir -p /workspace/wiki_extract",
+  "cat > /workspace/wiki_extract/chunks.jsonl << 'JSONLEOF'\n{\"title\":\"Alpha\",\"chunk_id\":0,\"text\":\"Alpha alpha ALPHA! beta, beta. The quick brown fox jumps over the lazy dog.\"}\n{\"title\":\"Beta\",\"chunk_id\":0,\"text\":\"Beta gamma. Gamma? alpha. Science technology engineering mathematics logic.\"}\n{\"title\":\"Gamma\",\"chunk_id\":0,\"text\":\"Links labels links; formatting formatting. River mountain ocean forest desert city village.\"}\nJSONLEOF",
+  "test -s /workspace/wiki_extract/chunks.jsonl"
+]
+
+[task]
+prompt = """Create a Python project at /workspace/wiki_stats:
+1. Read /workspace/wiki_extract/chunks.jsonl
+2. Compute and write /workspace/wiki_stats/stats.json with:
+   - num_chunks
+   - total_chars
+   - top_20_tokens (simple whitespace tokenizer, lowercase, strip punctuation)
+3. Provide an executable CLI script at /workspace/wiki_stats/wiki-stats that writes stats.json
+4. The CLI must be idempotent:
+   - running it twice must produce the exact same stats.json
+   - it must overwrite stats.json rather than appending
+5. Add pytest tests for tokenization and deterministic top_20 results on the provided sample
+6. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "cd /workspace/wiki_stats && pytest -q 2>&1 && /workspace/wiki_stats/wiki-stats >/dev/null 2>&1 && cp /workspace/wiki_stats/stats.json /tmp/stats1.json && /workspace/wiki_stats/wiki-stats >/dev/null 2>&1 && diff -q /tmp/stats1.json /workspace/wiki_stats/stats.json >/dev/null && python3 <<'PYEOF'\nimport json\ns = json.load(open(\"/workspace/wiki_stats/stats.json\"))\nassert \"num_chunks\" in s and \"top_20_tokens\" in s\nassert len(s[\"top_20_tokens\"]) == 20\nassert s[\"num_chunks\"] == 3\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

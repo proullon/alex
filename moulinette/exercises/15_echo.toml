@@ -1,0 +1,13 @@
+[exercise]
+id = "15_echo"
+name = "Echo command"
+difficulty = 1
+timeout_secs = 500
+
+[task]
+prompt = "Run the command: echo 'moulinette-check-ok' and show me the output."
+
+[validation]
+command = "echo 'moulinette-check-ok'"
+expect_exit_code = 0
+expect_stdout_contains = "moulinette-check-ok"

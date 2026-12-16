@@ -1,0 +1,18 @@
+# Verify the background poller and explicit infrastructure-status API.
+# Requires an inventory with the `alexd` self-check service.
+# Automatic infrastructure context injection is disabled. This exercise checks
+# the API directly rather than expecting a model to know the inventory.
+
+[exercise]
+id = "39_infra_awareness"
+name = "Infrastructure status API"
+difficulty = 2
+timeout_secs = 300
+
+[task]
+prompt = "!true"
+
+[validation]
+command = """curl -sf -H "Authorization: Bearer {{alex_token}}" http://host.docker.internal:8080/infra | jq -e '.targets[] | select(.name=="alexd" and .state=="up")'"""
+expect_exit_code = 0
+expect_stdout_contains = '"alexd"'

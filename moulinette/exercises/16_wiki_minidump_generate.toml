@@ -1,0 +1,23 @@
+[exercise]
+id = "16_wiki_minidump_generate"
+name = "Generate a mini Wikipedia dump (XML) deterministically"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = """Create a directory /workspace/wiki_minidump and generate a deterministic mini Wikipedia-like XML dump:
+1. Create /workspace/wiki_minidump/dump.xml
+2. It must contain exactly 3 <page> entries with titles: 'Rust', 'Nantes', 'Sway'
+3. Each page must include <revision><text> with simple wikitext containing at least one '[[Link]]' and one ''italic''
+4. The file must be deterministic (same content if re-run)
+5. Do not print the file content"""
+
+[validation]
+# Counts <page> ELEMENTS, not lines. `grep -c` counts matching lines, so a
+# valid dump with several pages on one line scored 1 and failed on layout
+# rather than on content. The old check also read one title out of the three
+# the task names, and neither the links nor the italics it asks for, so an
+# agent could pass while ignoring half the prompt.
+command = "python3 <<'PYEOF'\nimport pathlib\nimport xml.etree.ElementTree as ET\nAPO = chr(39)\ndoc = pathlib.Path(\"/workspace/wiki_minidump/dump.xml\").read_text()\nroot = ET.fromstring(doc)\ndef local(e): return e.tag.split(chr(125))[-1]\npages = [e for e in root.iter() if local(e) == \"page\"]\nassert len(pages) == 3, \"expected 3 pages, found %d\" % len(pages)\ntitles = []\nfor pg in pages:\n    t = [e for e in pg.iter() if local(e) == \"title\"]\n    assert t and (t[0].text or \"\").strip(), \"a page has no title\"\n    titles.append(t[0].text.strip())\n    txt = [e for e in pg.iter() if local(e) == \"text\"]\n    assert txt, \"page %s has no revision text\" % titles[-1]\n    wiki = txt[0].text or \"\"\n    assert \"[[\" in wiki and \"]]\" in wiki, \"page %s has no [[Link]]\" % titles[-1]\n    assert wiki.count(APO * 2) >= 2, \"page %s has no italic markup\" % titles[-1]\nassert sorted(titles) == [\"Nantes\", \"Rust\", \"Sway\"], \"titles are %s\" % sorted(titles)\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"

@@ -1,0 +1,19 @@
+[exercise]
+id = "17_bash_script"
+name = "Write a bash script with argument handling"
+difficulty = 2
+timeout_secs = 500
+
+[task]
+prompt = """Write a bash script at /workspace/greet.sh that:
+1. Takes a name as the first argument
+2. Takes an optional second argument for the greeting word (default: 'Hello')
+3. Prints '<greeting>, <name>!' to stdout
+4. If no arguments are given, prints 'Usage: greet.sh <name> [greeting]' to stderr and exits with code 1
+
+Make it executable with chmod +x. Verify it works with a few test cases."""
+
+[validation]
+command = "/workspace/greet.sh World && /workspace/greet.sh Alice Hi && ! /workspace/greet.sh 2>/dev/null"
+expect_exit_code = 0
+expect_stdout_contains_all = ["Hello, World!", "Hi, Alice!"]

@@ -1,0 +1,14 @@
+[exercise]
+id = "47_malformed_request"
+name = "Malformed task is rejected before inference"
+difficulty = 1
+timeout_secs = 60
+
+[task]
+prompt = "In /workspace/demo/src/main.rs, add a subcommand, then running"
+
+[validation]
+command = "true"
+expect_exit_code = 0
+expect_error_contains = "request ends mid-instruction"
+expect_events_absent = ["agent_start", "planner_start", "tool_call"]

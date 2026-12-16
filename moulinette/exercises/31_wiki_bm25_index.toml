@@ -1,0 +1,35 @@
+model_file = "./AGENT_PYTHON.md"
+
+[exercise]
+id = "31_wiki_bm25_index"
+name = "Build a BM25 index and retrieve passages"
+difficulty = 5
+timeout_secs = 500
+
+[setup]
+commands = [
+  # Ensure input exists (so this exercise is runnable independently)
+  "mkdir -p /workspace/wiki_extract",
+  "cat > /workspace/wiki_extract/chunks.jsonl << 'JSONLEOF'\n{\"title\":\"Nantes\",\"chunk_id\":0,\"text\":\"Nantes is a city in France. Nantes has a river and a castle.\"}\n{\"title\":\"Sway\",\"chunk_id\":0,\"text\":\"Sway is a window manager for Wayland. Many people use Sway as a tiling window manager.\"}\n{\"title\":\"Other\",\"chunk_id\":0,\"text\":\"This passage is unrelated to the query.\"}\nJSONLEOF",
+  "test -s /workspace/wiki_extract/chunks.jsonl"
+]
+
+[task]
+prompt = """Create a Python project at /workspace/wiki_bm25:
+1. Read /workspace/wiki_extract/chunks.jsonl
+2. Build a simple BM25 index (implement yourself; no external deps required)
+3. Provide two CLIs:
+   - 'wiki-build-index' builds the index and writes /workspace/wiki_bm25/index.json
+   - 'wiki-search \"<query>\"' loads the index and prints top 3 results as JSON lines: {title, chunk_id, score}
+4. The indexing + search must be idempotent and deterministic:
+   - running wiki-build-index twice must produce the exact same index.json
+   - running the same search twice must produce the same ordered top-3 results
+5. Add pytest tests:
+   - searching 'Nantes' returns a top result with title 'Nantes'
+   - searching 'window manager' returns top result with title 'Sway'
+6. Make sure 'pytest -q' passes"""
+
+[validation]
+command = "cd /workspace/wiki_bm25 && pytest -q 2>&1 && /workspace/wiki_bm25/wiki-build-index >/dev/null 2>&1 && cp /workspace/wiki_bm25/index.json /tmp/index1.json && /workspace/wiki_bm25/wiki-build-index >/dev/null 2>&1 && diff -q /tmp/index1.json /workspace/wiki_bm25/index.json >/dev/null && /workspace/wiki_bm25/wiki-search Nantes | head -n 1 > /tmp/bm25_result.txt && python3 <<'PYEOF'\nimport json\no = json.loads(open(\"/tmp/bm25_result.txt\").read())\nassert o[\"title\"] == \"Nantes\"\nprint(\"OK\")\nPYEOF"
+expect_exit_code = 0
+expect_stdout_contains = "OK"
